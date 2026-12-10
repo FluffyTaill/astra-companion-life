@@ -228,6 +228,7 @@ let lang = (() => {
   try { return localStorage.getItem("cl-lang") || (navigator.language || "ru").slice(0, 2); } catch { return "ru"; }
 })();
 if (!I18N[lang]) lang = "en";
+for (const l of ["ru", "en"]) Object.assign(I18N[l], JOURNEY_I18N[l]);
 const T = (k) => I18N[lang][k];
 
 let st = { soul: {}, commands: {}, pastimes: [], diary: [], characters: [] };
@@ -523,9 +524,10 @@ function bondCard() {
   return `<div class="card">
     <h2>${T("bond")} <span class="muted">· ${esc(L.name || "")} · ${bond}/100${st.tampered ? " · 🔧" : ""}</span></h2>
     <div class="row" style="gap:4px;margin-bottom:6px">${(L.levels || []).map((n, k) => `<span class="chip ${k === L.index ? "on" : ""}" style="cursor:default">${esc(n)}</span>`).join("")}</div>
-    <div class="muted" style="margin-bottom:4px">${T("bondToday")(st.bondToday || 0)}</div>
+    <div class="muted" style="margin-bottom:4px">${T("bondToday")(st.bondToday || 0, st.journey?.bondDayMax ?? 1.5)}</div>
     <div class="muted">${L.next != null ? T("bondNext")(L.next - bond) : T("bondTop")}
       · ${tot.pats}: ${TT.pats ?? 0} · ${tot.found}: ${TT.found ?? 0} · ${tot.workMin}: ${min(Math.round(TT.workMin || 0))}</div>
+    ${perksLine()}
     <h2 style="margin-top:14px">${T("ach")} <span class="muted">· ${got.length}</span></h2>
     <div class="row">${got.map((a) => `<span class="chip on" style="cursor:default" title="${esc(a.at)}">🏅 ${esc(a.title)}</span>`).join("")}
       ${got.length ? "" : `<span class="muted">${T("achNone")}</span>`}
@@ -609,27 +611,14 @@ function moreCard() {
   </div>`;
 }
 
-function appRulesCard() {
-  const R = st.soul?.appRules || [];
-  return `<div class="card">
-    <h2>${T("rulesApps")}</h2>
-    <div class="muted" style="margin-bottom:10px">${T("rulesAppsHint")}</div>
-    ${R.map((r, k) => `<div class="row" style="margin-bottom:6px"><code>${esc(r.match)}</code> → <span>${esc(r.text)}</span>
-      <button class="btn danger" onclick="delRule(${k})">${T("del")}</button></div>`).join("")}
-    <div class="row"><input id="ruleMatch" class="text" style="width:180px" placeholder="${esc(T("ruleMatch"))}">
-      <input id="ruleText" class="text" style="flex:1;min-width:200px" placeholder="${esc(T("ruleText"))}">
-      <button class="btn" onclick="addRule()">${T("add")}</button></div>
-  </div>`;
-}
-
 let customKey = "pat";
 function customCard() {
   const keys = st.keys || [], C = st.soul?.custom || {};
   return `<div class="card">
-    <h2>${T("custom")}</h2>
-    <div class="muted" style="margin-bottom:10px">${esc(T("customHint"))}</div>
+    <h2>${T("cTitle")}</h2>
+    <div class="muted" style="margin-bottom:10px">${esc(T("cHint"))}</div>
     <div class="row" style="margin-bottom:8px">
-      <select class="text" style="width:auto" onchange="customKey = this.value; render()">${keys.map((k) => `<option value="${k}" ${k === customKey ? "selected" : ""}>${k}${C[k] ? ` (${C[k].length})` : ""}</option>`).join("")}</select>
+      <select class="text" style="width:auto" onchange="customKey = this.value; render()">${keys.map((k) => `<option value="${k}" ${k === customKey ? "selected" : ""}>${esc(T("keyNames")[k] || k)}${C[k] ? ` (${C[k].length})` : ""}</option>`).join("")}</select>
       <button class="btn" onclick="tryIt(customKey)">${T("tryIt")}</button></div>
     <textarea id="customText" class="text" rows="4">${esc((C[customKey] || []).join("\n"))}</textarea>
     <div class="row" style="margin-top:8px;justify-content:flex-end"><button class="btn primary" onclick="saveCustom()">${T("save")}</button></div>
@@ -668,15 +657,21 @@ function render() {
   ${st.tampered ? `<div class="err">${esc(T("tampered")(String(st.tampered.at).slice(0, 10), T("tamperWhy")[st.tampered.why] || st.tampered.why))}</div>` : ""}
   ${restoreBanner()}
   ${!S.setup || cmdState() !== "ok" ? setupCard() : ""}
+  ${lifeBanner()}
   ${soulCard()}
+  ${todayCard()}
   ${feedCard()}
+  ${careCard()}
   ${bondCard()}
+  ${dreamCard()}
+  ${shelfCard()}
+  ${storyCard()}
+  ${wordsCard()}
   ${dayCard()}
   ${characterCard()}
   ${personaCard()}
   ${rulesCard()}
   ${moreCard()}
-  ${S.apps ? appRulesCard() : ""}
   ${customCard()}
   ${S.play ? playCard() : ""}
   ${memoryCard()}
@@ -692,13 +687,14 @@ function render() {
 
 async function feedHer(food) {
   const r = await call("feed", { food });
-  if (r?.why) toast(r.why === "locked" ? T("needLevel") : T("needCoins"));
+  if (r?.why) toast(whyNot(r.why));
   else if (r?.text) toast(r.text);
   await refresh();
 }
+const whyNot = (why) => (why === "locked" ? T("needLevel") : why === "spirit" ? T("notNow") : T("needCoins"));
 async function giveHer(id) {
   const r = await call("present", { id });
-  if (r?.why) toast(r.why === "locked" ? T("needLevel") : T("needCoins"));
+  if (r?.why) toast(whyNot(r.why));
   else if (r?.text) toast(r.text);
   await refresh();
 }
@@ -777,14 +773,6 @@ async function applyPack() {
   await call("applyPack");
   await refresh();
 }
-async function addRule() {
-  const match = document.getElementById("ruleMatch").value.trim(), text = document.getElementById("ruleText").value.trim();
-  if (!match || !text) return;
-  await setSoul({ appRules: [...(st.soul.appRules || []), { match, text }] });
-}
-async function delRule(k) {
-  await setSoul({ appRules: (st.soul.appRules || []).filter((_, i) => i !== k) });
-}
 async function saveCustom() {
   const custom = { ...(st.soul.custom || {}), [customKey]: document.getElementById("customText").value };
   await setSoul({ custom });
@@ -820,7 +808,7 @@ async function tryIt(key) {
 }
 async function playGame(kind) {
   const r = await call("playGame", { kind });
-  if (!r?.ok) toast("…");
+  if (!r?.ok) toast(r?.note === "tired" ? T("tired") : "…");
 }
 async function createCommands() {
   try {

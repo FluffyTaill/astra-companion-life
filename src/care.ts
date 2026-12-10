@@ -42,7 +42,7 @@ export function feedSoul(soul, id, persona, hour, day = "") {
   const taste = foodTaste(id, persona);
   soul.hunger = Math.max(0, soul.hunger - f.fill);
   soul.joy = Math.max(0, Math.min(100, soul.joy + (taste > 0 ? 15 : taste < 0 ? -4 : 8)));
-  gainBondOn(soul, taste > 0 ? 0.6 : 0.3, day);
+  gainBondOn(soul, taste > 0 ? 0.25 : 0.12, day, "feed");
   const late = hour >= 21 || hour < 5;
   if (f.sweet && late) soul.energy = Math.min(100, soul.energy + 15);
   return { ok: true, key: taste > 0 ? "fedLove" : taste < 0 ? "fedDislike" : f.sweet && late ? "fedNight" : "fed", drink: !!f.drink, taste };

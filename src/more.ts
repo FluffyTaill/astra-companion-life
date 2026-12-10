@@ -5,16 +5,19 @@ var clamp = (x) => Math.max(0, Math.min(100, x));
 
 // ── attachment is earned ─────────────────────────────────────────────────────
 // Everything that brings her closer goes through one daily budget, and the closer she already is,
-// the less a day gives: from new to "soul mates" takes about two months of good days.
-export const BOND_DAY = 3;
-export function gainBondOn(s, x, day) {
-  if (!(x > 0)) return s.bond;
+// the less a day gives: from new to "soul mates" takes about four months of good days. Each thing
+// (`src`) has a ceiling of its own in a day, so it is a varied day that counts, not fifty pats.
+export const BOND_DAY = 1.5;
+export const BOND_CAPS = { time: 0.6, pat: 0.3, feed: 0.25, chat: 0.4, play: 0.4, wish: 0.5, gift: 0.3, story: 0.6 };
+export function gainBondOn(s, x, day, src = "") {
+  if (!(x > 0) || (s.life && s.life !== "alive")) return s.bond;
   if (s.bondDay?.day !== day) s.bondDay = { day, got: 0 };
-  const slow = Math.max(0.05, 1 - (s.bond ?? 0) / 110);
-  const room = Math.max(0, BOND_DAY * slow - s.bondDay.got);
+  const slow = Math.max(0.05, 1 - (s.bond ?? 0) / 110), by = (s.bondDay.by ||= {});
+  const room = Math.max(0, Math.min(BOND_DAY * slow - s.bondDay.got, src in BOND_CAPS ? BOND_CAPS[src] * slow - (by[src] || 0) : Infinity));
   const add = Math.min(x * slow, room);
   s.bond = clamp((s.bond ?? 0) + add);
   s.bondDay.got += add;
+  if (src) by[src] = (by[src] || 0) + add;
   return s.bond;
 }
 
@@ -48,16 +51,8 @@ export function canBuy(item, level, coins) {
 }
 
 // ── health ──────────────────────────────────────────────────────────────────
-// Long hunger or no rest wears her down; food, sleep and tea bring her back. Under 40 she is ill:
-// slow, sleepy, and her words say so.
-export function healthDrift(s, min, asleep) {
-  let d = 0.02;
-  if (s.hunger > 85) d -= 0.06;
-  if (s.energy < 15) d -= 0.04;
-  if (asleep) d += 0.05;
-  s.health = clamp((s.health ?? 100) + d * min);
-  return s.health;
-}
+// Long hunger or no rest wears her down; food, sleep and tea bring her back (journey.ts: healthTick).
+// Under 40 she is unwell: slow, sleepy, and her words say so.
 export const sick = (s) => (s.health ?? 100) < 40;
 
 // ── games through Astra's chat ───────────────────────────────────────────────

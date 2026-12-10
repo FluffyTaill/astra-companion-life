@@ -87,10 +87,12 @@ test("words: every situation has them in both languages, {name} filled or left o
   assert.ok(!/\{\w+\}/.test(phraseFor("ru", "diary", "shy", { work: "2 ч", pats: 3, naps: 1, music: "10 мин", games: 0 }, () => 0.1)));
 });
 
-test("attachment fades only after two days apart; quiet hours wrap past midnight", () => {
+test("attachment fades only after a week apart; quiet hours wrap past midnight", () => {
   const { bondAfterAbsence, quietNow } = internals;
   assert.equal(bondAfterAbsence(50, 1), 50);
-  assert.equal(bondAfterAbsence(50, 5), 41);
+  assert.equal(bondAfterAbsence(50, 7), 50);
+  assert.equal(bondAfterAbsence(50, 10), 47);
+  assert.equal(bondAfterAbsence(50, 300), 40);
   assert.equal(bondAfterAbsence(5, 30), 0);
   const s = { quiet: { on: true, from: 23, to: 8 }, calls: true };
   assert.equal(quietNow(s, 2), true);
@@ -123,7 +125,7 @@ test("a tick plays a pastime of her pack through the plugin's command, and the d
   // the rest of her life has had its turn already today: a hobby, a wish, a gift, the plan
   Object.assign(soul, { at: Date.now(), energy: 10, boredom: 20, social: 60, joy: 60, next: 1, said: 0, cool: {}, packStates: null,
     morningDay: today, lateAt: Date.now(), activeSince: 0, hobby: { kind: "read", since: Date.now() }, wishAt: Date.now(), giftAt: Date.now(),
-    planAskedDay: today, lastDay: today, firstDay: today });
+    planAskedDay: today, lastDay: today, firstDay: today, surpriseDay: today, choiceAt: Date.now(), findAt: Date.now(), musingAt: Date.now(), storySaid: 1 });
   await soulTick({ fireTrigger: async (t, p) => fired.push([t, p]) });
   assert.deepEqual(fired[0], ["anim_play", { state: "yawning" }]);
   assert.equal(diaryToday().pastimes, 1);
@@ -184,7 +186,7 @@ test("her pack's block: things in her hands, her holding poses, the sky of the h
   assert.ok(all.rows.includes('file = "clips/companion-life/star.png"'));
   assert.ok(/\[effects\.cl_sky\][^]*pet_states = \["idle", "cl_read", "cl_tea", "cl_hug", "as_sleep"\]/.test(all.rows));
   // morning: the engine's own sparkles; the afternoon: no sky
-  assert.ok(lifeBlock(pack, { props: false, sky: true }, 8).rows.includes('file = "builtin:nayu-anims/sparkle.png"'));
+  assert.ok(lifeBlock(pack, { props: false, sky: true }, 8).rows.includes('file = "clips/companion-life/star.png"'));
   assert.deepEqual(lifeBlock(pack, { props: false, sky: true }, 14).names, []);
   // no hub: nothing
   assert.equal(lifeBlock(pack.replace("[interactions.none]", "[x]"), { props: true, sky: true }, 23).rows, "");
@@ -299,16 +301,21 @@ test("the slower life: attachment on a daily budget, a shop, health, chat games,
   const b = { bond: 10 };
   let days = 0;
   while (b.bond < 90 && days < 400) M.gainBondOn(b, 99, `d${++days}`);
-  assert.ok(days > 45 && days < 120, `${days} days`);
+  assert.ok(days > 100 && days < 150, `${days} days`);
+  // one thing alone cannot fill the day
+  const pats = { bond: 10 };
+  for (let i = 0; i < 200; i++) M.gainBondOn(pats, 0.1, "d1", "pat");
+  assert.ok(pats.bond - 10 <= M.BOND_CAPS.pat);
   // the shop: locked by level, then by coins
   assert.equal(M.canBuy(M.PRESENTS.necklace, 1, 999), "locked");
   assert.equal(M.canBuy(M.PRESENTS.flower, 0, 3), "coins");
   assert.equal(M.canBuy(M.PRESENTS.flower, 0, 30), "");
   // health: hunger and no rest wear her down, sleep brings her back
+  const { healthTick } = await import("./.build/journey.cjs");
   const h = { health: 50, hunger: 95, energy: 10 };
-  M.healthDrift(h, 60, false);
+  healthTick(h, 60);
   assert.ok(h.health < 50 && M.sick({ health: 39 }) && !M.sick({ health: 40 }));
-  assert.ok(M.healthDrift({ health: 50, hunger: 20, energy: 60 }, 60, true) > 50);
+  assert.ok(healthTick({ health: 50, hunger: 20, energy: 60 }, 60, { asleep: true }) > 50);
   // rock-paper-scissors in any of her languages
   assert.deepEqual(M.rps("камень", () => 0.5), { you: "rock", her: "paper", result: "her" });
   assert.equal(M.rps("ножницы", () => 0.5).result, "you");
