@@ -84,8 +84,7 @@ Object.assign(I18N.ru, {
   more: "Что она замечает", weather: "Погода влияет на настроение", apps: "Говорит о твоих программах", voiceMood: "Голос по настроению (тише, когда сонная; бодрее, когда рада)",
   care: "Напоминает попить воды и дать отдых глазам", sky: "Небо по времени суток вокруг неё (искры утром, светлячки вечером, звёзды ночью)",
   chatTone: "Чувствует тон твоих сообщений Astra (читает историю чата только на этом ПК, никуда не отправляет)",
-  aiWords: "Иногда просит ИИ Astra придумать ей фразу", aiNeedCatalog: "нужно разрешение на чат — оно есть только у плагина из каталога",
-  aiBlocked: (e) => `не вышло: ${e}`, applyPack: "Применить к персонажу", packPending: "изменение ждёт тихой минуты — или нажми «Применить»",
+  applyPack: "Применить к персонажу", packPending: "изменение ждёт тихой минуты — или нажми «Применить»",
   rulesApps: "Свои правила для программ", rulesAppsHint: "Если в названии окна или программы есть это слово — она скажет твою фразу (не чаще раза в час).",
   ruleMatch: "слово, например, figma", ruleText: "что ей сказать", add: "Добавить", del: "✕",
   custom: "Свои фразы", customHint: "Выбери ситуацию и впиши фразы, по одной в строке: она будет говорить их вперемешку со своими. {name} — твоё имя.",
@@ -109,8 +108,7 @@ Object.assign(I18N.en, {
   more: "What she notices", weather: "The weather sways her mood", apps: "Talks about your programs", voiceMood: "Voice by mood (softer when sleepy, brighter when happy)",
   care: "Reminds you to drink water and rest your eyes", sky: "The sky of the hour around her (sparkles in the morning, fireflies in the evening, stars at night)",
   chatTone: "Feels the tone of your messages to Astra (reads the chat history on this PC only, sends nothing)",
-  aiWords: "Now and then asks Astra's AI to write her a line", aiNeedCatalog: "needs the chat permission — only the catalog version of the plugin has it",
-  aiBlocked: (e) => `didn't work: ${e}`, applyPack: "Apply to the character", packPending: "the change waits for a quiet minute — or press “Apply”",
+  applyPack: "Apply to the character", packPending: "the change waits for a quiet minute — or press “Apply”",
   rulesApps: "Your rules for programs", rulesAppsHint: "When a window or program name has this word, she says your line (at most once an hour).",
   ruleMatch: "a word, e.g. figma", ruleText: "what she says", add: "Add", del: "✕",
   custom: "Your own phrases", customHint: "Pick a situation and type phrases, one per line: she mixes them with her own. {name} is your name.",
@@ -596,7 +594,6 @@ function moreCard() {
   const sw = (k, label, extra = "") => `<div class="opt" style="width:100%"><div class="switch ${S[k] ? "on" : ""}" onclick="setSoul({${k}: ${!S[k]}})"></div>${label}${extra}</div>`;
   const langs = ["auto", ...(st.langs || ["ru", "en", "ja"])];
   const names = { auto: T("langAuto"), ru: "Русский", en: "English", ja: "日本語" };
-  const ai = !st.canAi ? ` <span class="muted">— ${T("aiNeedCatalog")}</span>` : st.aiBlocked ? ` <span class="muted">— ${esc(T("aiBlocked")(st.aiBlocked))}</span>` : "";
   return `<div class="card">
     <h2>${T("more")}</h2>
     <div class="row" style="margin-bottom:10px">${T("lang")}
@@ -604,7 +601,7 @@ function moreCard() {
       <button class="btn" onclick="tryIt('pat')">${T("tryIt")}</button></div>
     <div class="opts" style="gap:10px">
       ${sw("weather", T("weather"))}${sw("apps", T("apps"))}${sw("voiceMood", T("voiceMood"))}${sw("care", T("care"))}
-      ${sw("chatTone", T("chatTone"))}${sw("aiWords", T("aiWords"), ai)}
+      ${sw("chatTone", T("chatTone"))}
       ${sw("sky", T("sky"))}
     </div>
     ${st.packPending ? `<div class="row" style="margin-top:10px"><span class="muted">${T("packPending")}</span><button class="btn apply dirty" onclick="applyPack()">${T("applyPack")}</button></div>` : ""}
