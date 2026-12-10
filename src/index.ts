@@ -56,7 +56,7 @@ var SOUL_DEFAULTS = { on: true, talk: true, pace: 1, character: "cheerful", name
   // lang: "auto" (Astra's) / ru / en / ja; weather: her mood follows it; apps: words about your programs, appRules: your own
   // [{match, text}]; pomodoro: a tomato timer; custom: your own phrases by situation; voiceMood: softer or brighter voice
   // by mood; care: water and eyes; goalHours: a goal for the day; chatTone: she reads the tone of your messages to Astra
-  // (here only); props, sky:
+  // (here only); aiWords: Astra's AI writes her a line now and then (needs the catalog's chat permission); props, sky:
   // things in her hands, the sky of the hour (in her pack); birthday: "MM-DD"; dndUntil: quiet until; plan: today's
   // plan typed on the page
   lang: "auto", weather: true, apps: true, appRules: [], pomodoro: { on: false, work: 25, rest: 5 }, custom: {}, voiceMood: true,
@@ -67,7 +67,7 @@ var SOUL_DEFAULTS = { on: true, talk: true, pace: 1, character: "cheerful", name
   // chosen yet) / "off" / "soft" (a spirit you can call back) / "hard"; vacation: nothing fades; lifeMemory: plans of
   // yours noticed in your messages to Astra (here only); rules: your own words and when (words.ts); herBirthday: "MM-DD"
   sharedSoul: true, deathMode: "", vacation: false, lifeMemory: false, rules: null, herBirthday: "",
-  care: true, goalHours: 0, chatTone: false, props: false, sky: true, birthday: "", dndUntil: 0, plan: "", planDay: "" };
+  care: true, goalHours: 0, chatTone: false, aiWords: false, props: false, sky: true, birthday: "", dndUntil: 0, plan: "", planDay: "" };
 
 function loadDb() {
   let s = {};
@@ -191,7 +191,7 @@ var soul = { energy: 80, boredom: 20, social: 60, joy: 60, bond: 10, at: 0, next
   weather: { at: 0, kind: "", temp: 10 }, weatherSaid: "", app: { kind: "", since: 0 }, appSeen: {}, pomo: null, sulk: false, sulkAt: 0, noticedAt: 0,
   wish: null, wishAt: 0, gifts: [], giftAt: 0, ach: {}, level: 0, goalSaid: {}, plan: "", planDay: "", planAsked: 0, planAskedDay: "", planCheckDay: "",
   chatPos: {}, toneAt: 0, careAt: 0, careKind: "", callFrom: 0, wasMuted: false, loudAt: 0, batAt: 0, batLow: false, cleanupDay: "", bedSaid: "",
-  hobby: null, hobbyDay: "",
+  hobby: null, hobbyDay: "", aiAt: 0, aiBlocked: "",
   bondDay: null, coins: 0, coinMin: 0, health: 100, things: [], memories: [], months: {}, letterAt: 0, albumList: [], recallAt: 0, sickSaid: 0,
   // journey.ts: alive / fainted / a spirit, illness, what she has in store; surprises, choices, the shelf, the dream, her story
   life: "alive", lifeAt: 0, coma: null, spirit: null, returns: 0, past: [], ill: null, illAt: 0, sweets: [], pantry: { food: 2, med: 1 }, bites: null, lonelyDays: 0,
@@ -202,7 +202,7 @@ var SOUL_START = JSON.parse(JSON.stringify(soul));
 var KEEP = ["energy", "boredom", "social", "joy", "bond", "at", "day", "snacks", "cool", "said", "activeSince", "breakAt",
   "diary", "firstDay", "lastHere", "morningDay", "diaryDay", "lateAt", "questionAt", "playAt", "affectionAt",
   "hunger", "restless", "totals", "arrivals", "bedtimes", "appSeen", "gifts", "giftAt", "ach", "level", "goalSaid", "plan", "planDay", "planAskedDay",
-  "planCheckDay", "careAt", "hobby", "hobbyDay", "wishAt", "lastDay", "lastActive", "greetDay", "cleanupDay", "bedSaid", "weatherSaid", "backupDay", "bondDay", "coins", "coinMin", "health", "things", "memories", "months",
+  "planCheckDay", "careAt", "hobby", "hobbyDay", "wishAt", "aiAt", "lastDay", "lastActive", "greetDay", "cleanupDay", "bedSaid", "weatherSaid", "backupDay", "bondDay", "coins", "coinMin", "health", "things", "memories", "months",
   "letterAt", "albumList", "recallAt", "sickSaid",
   "life", "lifeAt", "coma", "spirit", "returns", "past", "ill", "illAt", "sweets", "pantry", "bites", "lonelyDays", "surprises", "surpriseDay", "surpSeen",
   "finds", "findAt", "dream", "dreams", "story", "storySaid", "choice", "choiceAt", "did", "later", "events", "secrets", "secretAt", "tales", "ruleLast", "absentPaid"];
@@ -738,6 +738,29 @@ function chatMessagesSince() {
     }
   } catch {}
   return out;
+}
+
+// ── a word written by Astra's AI (only for a plugin listed in the catalog: it needs Astra's chat) ──
+async function aiWord(ctx, db, mood, hour) {
+  const s = db.soul;
+  if (typeof ctx.sendChatMessage !== "function") return "";
+  const lang = langOf(s);
+  const ask = lang === "ru"
+    ? `Ты — ${s.character === "tsundere" ? "цундэрэ" : s.character} аниме-персонаж-компаньон на рабочем столе. Настроение: ${mood}. Время: ${hour}:00. Пользователь ${activity.proc ? `сейчас в программе ${activity.proc}` : "рядом"}. Скажи ему одну короткую живую фразу от себя (до 12 слов), без кавычек и пояснений.`
+    : `You are a ${s.character} anime desktop companion. Mood: ${mood}. Time: ${hour}:00. The user is ${activity.proc ? `in ${activity.proc}` : "nearby"}. Say one short lively line to them (up to 12 words), no quotes, no explanations.`;
+  let text = "";
+  try {
+    for await (const chunk of ctx.sendChatMessage(ask, { conversationId: "", voiceEnabled: false })) {
+      const t = typeof chunk === "string" ? chunk : chunk?.text || chunk?.delta || chunk?.content || "";
+      if (t) text += t;
+      if (text.length > 300) break;
+    }
+  } catch (e) {
+    soul.aiBlocked = String(e?.message || e).slice(0, 120);
+    return "";
+  }
+  soul.aiBlocked = "";
+  return text.replace(/^["«»\s]+|["«»\s]+$/g, "").split(/\n/)[0].slice(0, 160);
 }
 
 // ── the sound, the battery, the windows: a slow look every 20 s ──
@@ -1401,6 +1424,15 @@ async function extrasTick(ctx, db, e) {
     return true;
   }
 
+  // a word by Astra's AI, once in two hours (when allowed and listed)
+  if (s.aiWords && here && now - soul.aiAt > 2 * 3600000 && !quietNow(s)) {
+    soul.aiAt = now;
+    const text = await aiWord(ctx, db, mood, hour);
+    if (text && s.talk) {
+      await ctx.fireTrigger(voiceTrigger(s, mood), { text }).catch(() => {});
+      return true;
+    }
+  }
   return false;
 }
 
@@ -1786,7 +1818,7 @@ function wordFor(s, key, vars = {}) {
 // ── backups: her settings and all her memories, kept where a reinstall does not reach ─
 // Documents\Companion Life\backups: one copy a day (the last 20 kept). On a fresh install with copies
 // there, the page offers the latest back, and no copy is made until you choose.
-var PLUGIN_VERSION = "1.7.1";
+var PLUGIN_VERSION = "1.7.2";
 var BACKUP_DIR = import_node_path.join(DOCS, "backups");
 var freshInstall = !import_node_fs.existsSync(SETTINGS_FILE) && !import_node_fs.existsSync(SOUL_FILE);
 function listBackups() {
@@ -2365,8 +2397,8 @@ function getState(ctx) {
     achievements: ACHIEVEMENTS.map((a) => ({ id: a.id, title: a[lang] || a.en, at: soul.ach[a.id] || "" })),
     gifts: soul.gifts, totals: totalsOf(), hunger: Math.round(soul.hunger), restless: Math.round(soul.restless),
     hobby: soul.hobby ? HOBBIES[soul.hobby.kind]?.[lang] || soul.hobby.kind : "", wish: soul.wish?.kind || "", sulk: soul.sulk,
-    pomo: soul.pomo, weather: soul.weather, sys, plan: soul.planDay === dayKey() ? soul.plan : "",
-    packPending: lifePack.pending,
+    pomo: soul.pomo, weather: soul.weather, sys, plan: soul.planDay === dayKey() ? soul.plan : "", aiBlocked: soul.aiBlocked,
+    canAi: typeof ctx?.sendChatMessage === "function", packPending: lifePack.pending,
     foods: Object.entries(FOODS).map(([id, f]) => ({ id, name: f[lang] || f.en, icon: f.icon, drink: !!f.drink, ...(FOOD_SHOP[id] || { level: 0, cost: 0 }) })),
     presents: Object.entries(PRESENTS).map(([id, it]) => ({ id, name: it[lang] || it.en, icon: it.icon, level: it.level, cost: it.cost })),
     things: (soul.things || []).map((t) => ({ ...t, name: PRESENTS[t.id]?.[lang] || t.id, icon: PRESENTS[t.id]?.icon || "🎁" })),
@@ -2518,7 +2550,7 @@ export const app = plugin({
       setSoul: async (p) => {
         const s = loadDb().soul;
         const patch = p.patch || {};
-        for (const k of ["on", "talk", "calls", "games", "questions", "play", "setup", "weather", "apps", "voiceMood", "care", "chatTone", "album", "vacation", "lifeMemory"]) if (k in patch) s[k] = !!patch[k];
+        for (const k of ["on", "talk", "calls", "games", "questions", "play", "setup", "weather", "apps", "voiceMood", "care", "chatTone", "aiWords", "album", "vacation", "lifeMemory"]) if (k in patch) s[k] = !!patch[k];
         // the block in her pack: a change is written at once and the avatar restarts at the next quiet minute
         for (const k of ["props", "sky"]) if (k in patch) {
           s[k] = !!patch[k];

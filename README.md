@@ -148,7 +148,7 @@
 - **График** двух недель, **«Не мешать»** на 30 мин–2 ч (и ИИ Astra может включить это сам: инструмент `companion_quiet`;
   `companion_mood` — как она себя чувствует).
 - **По желанию:** тон твоих сообщений Astra (читает историю чата на этом ПК: похвалил — радуется, грубо — грустит; утром ловит план из твоих слов)
-  (выключен по умолчанию).
+  и фразы от ИИ Astra (нужно разрешение на чат — есть только у версии из каталога). Обе выключены по умолчанию.
 
 ### Тихие часы
 
@@ -214,6 +214,6 @@ dates, the weather (Open-Meteo, with the location from Astra's weather settings)
 rules for them, a tomato timer, water and eye breaks, a daily goal and plan, sulking, hobbies, wishes, gifts, 16
 achievements, five friendship levels, the sky of the hour in her pack, a voice for the mood, Russian/English/Japanese,
 your own phrases, settings export/import, a two-week chart, "do not disturb" (also as AI tools), and — off by default —
-the tone of your chat messages (read locally). Needs the character's own pack and two Astra commands the
+the tone of your chat messages (read locally) and lines written by Astra's AI (catalog version only). Needs the character's own pack and two Astra commands the
 page creates. Reads only the input idle time, the foreground process, the pointer position and the avatar engine's
 lines in Astra's log; sends nothing anywhere.
