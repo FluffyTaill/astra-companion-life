@@ -226,7 +226,8 @@ let lang = (() => {
   try { return localStorage.getItem("cl-lang") || (navigator.language || "ru").slice(0, 2); } catch { return "ru"; }
 })();
 if (!I18N[lang]) lang = "en";
-for (const l of ["ru", "en"]) Object.assign(I18N[l], JOURNEY_I18N[l], WINDOWS_I18N[l], SOULFUL_I18N[l], NEAR_I18N[l], { tiles: { ...WINDOWS_I18N[l].tiles, ...SOULFUL_I18N[l].stiles, ...NEAR_I18N[l].ntiles }, f: { ...SOULFUL_I18N[l].f, ...NEAR_I18N[l].nf }, fgroups: { ...SOULFUL_I18N[l].fgroups, near: NEAR_I18N[l].nearGroup } });
+for (const l of ["ru", "en"]) Object.assign(I18N[l], JOURNEY_I18N[l], WINDOWS_I18N[l], SOULFUL_I18N[l], NEAR_I18N[l], SEASONS_I18N[l], { tiles: { ...WINDOWS_I18N[l].tiles, ...SOULFUL_I18N[l].stiles, ...NEAR_I18N[l].ntiles, ...SEASONS_I18N[l].ytiles }, f: { ...SOULFUL_I18N[l].f, ...NEAR_I18N[l].nf, ...SEASONS_I18N[l].yf },
+  fgroups: { ...SOULFUL_I18N[l].fgroups, near: NEAR_I18N[l].nearGroup, year: SEASONS_I18N[l].yearGroup } });
 const T = (k) => I18N[lang][k];
 
 let st = { soul: {}, commands: {}, pastimes: [], diary: [], characters: [] };

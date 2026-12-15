@@ -113,29 +113,54 @@ a{color:var(--color-link,var(--accent-text))}
 .jc-cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jc-form{margin-top:12px;padding-top:14px;border-top:1px solid var(--line2)}
 .jc-form label{display:block;font-weight:600;margin-bottom:6px}
-.plug{font-weight:800;font-size:15px;color:var(--muted)}
+.plug{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;letter-spacing:-.2px;background:linear-gradient(90deg,var(--accent2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+/* a badge: an icon on a soft tile of its own colour (--h is a hue) */
+.badge{--c:hsl(var(--h,225) 82% 68%);display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;color:var(--c);font-size:22px;
+  background:linear-gradient(145deg,hsl(var(--h,225) 85% 62%/.30),hsl(calc(var(--h,225) + 35) 85% 58%/.12));box-shadow:inset 0 0 0 1px hsl(var(--h,225) 85% 70%/.22)}
+.badge svg{width:26px;height:26px}
+.badge.sm{width:30px;height:30px;border-radius:10px;font-size:16px}
+.badge.sm svg{width:18px;height:18px}
+:root[data-theme="light"] .badge{--c:hsl(var(--h,225) 70% 42%)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .badge{--c:hsl(var(--h,225) 70% 42%)}}
 .top{margin-bottom:10px}
-.needs{background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:18px 20px;margin-bottom:14px}
+.needs{position:relative;overflow:hidden;background:linear-gradient(135deg,hsl(335 80% 60%/.13),transparent 42%),linear-gradient(315deg,hsl(255 85% 65%/.13),transparent 45%),var(--card);border:1px solid var(--line2);border-radius:22px;padding:20px 22px;margin-bottom:14px}
 .needs-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.face{font-size:44px;line-height:1}
+.face{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,var(--accent2),var(--accent),hsl(190 85% 62%),var(--accent2));flex:none}
+.face span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--card);font-size:40px;line-height:1}
 .mood{font-size:24px;font-weight:800;letter-spacing:-.3px}
 .bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 22px;margin-top:16px}
 .nd{display:grid;grid-template-columns:1fr auto;gap:5px 8px;font-size:13px}
 .nd b{font-variant-numeric:tabular-nums}
-.nd i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--toggle-off);overflow:hidden}
-.nd u{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.nd-name{display:flex;align-items:center;gap:6px}
+.nd-name svg{width:16px;height:16px;color:hsl(var(--h,225) 82% 66%)}
+.nd i{grid-column:1/-1;height:9px;border-radius:5px;background:var(--toggle-off);overflow:hidden}
+.nd u{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,hsl(var(--h,255) 82% 62%),hsl(calc(var(--h,255) + 30) 88% 70%));transition:width .4s ease}
 .nd.low b{color:var(--bad)}
 .nd.low u{background:var(--bad)}
 .needs-chips{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;color:var(--muted);font-size:13px}
-.group{font-size:14px;margin:22px 0 10px;color:var(--muted);font-weight:700}
+.group{display:flex;align-items:center;gap:10px;font-size:15px;margin:26px 0 12px;color:var(--text);font-weight:800;letter-spacing:-.2px}
+.group i{flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.group small{color:var(--muted);font-weight:600;font-size:12px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.tiles.menu{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .tile{position:relative;display:grid;grid-template-columns:auto 1fr;gap:1px 12px;align-items:center;text-align:left;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
 .tile:hover{background:var(--hover)}
+.menu .tile{padding:14px 16px;border-radius:18px;gap:2px 14px;overflow:hidden;background:radial-gradient(130px 90px at 0 0,hsl(var(--h,225) 85% 62%/.13),transparent 70%),var(--card);transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.menu .tile .badge{grid-row:1/3}
+.menu .tile:hover{transform:translateY(-2px);border-color:hsl(var(--h,225) 85% 68%/.55);box-shadow:0 8px 22px -12px hsl(var(--h,225) 85% 55%/.7);background:radial-gradient(170px 120px at 0 0,hsl(var(--h,225) 85% 62%/.22),transparent 72%),var(--card)}
+.menu .tile:active{transform:translateY(0)}
+.menu .tile-name{font-size:14.5px;line-height:1.25}
+.btn.quick{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:9px 16px}
+.btn.quick svg{width:18px;height:18px;color:hsl(var(--h,225) 82% 68%)}
+.btn.quick:hover{border-color:hsl(var(--h,225) 85% 68%/.55)}
+.win-title{display:flex;align-items:center;gap:10px}
+@media (prefers-reduced-motion:reduce){.menu .tile,.nd u{transition:none}.menu .tile:hover{transform:none}.dot{animation:none}}
 .tile:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tile-icon{grid-row:1/3;font-size:22px}
 .tile-name{font-weight:700;font-size:14px}
 .tile-note{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--accent2)}
+.dot{position:absolute;top:10px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--accent2);box-shadow:0 0 0 0 hsl(335 90% 65%/.6);animation:dot 2s infinite}
+@keyframes dot{70%{box-shadow:0 0 0 7px hsl(335 90% 65%/0)}100%{box-shadow:0 0 0 0 hsl(335 90% 65%/0)}}
 body.locked{overflow:hidden}
 .win-bg{position:fixed;inset:0;background:var(--backdrop);display:flex;align-items:center;justify-content:center;padding:20px;z-index:40}
 .win{display:flex;flex-direction:column;width:min(820px,100%);max-height:100%;background:var(--color-surface-raised,#161a24);border:1px solid var(--line2);border-radius:18px;outline:none}
@@ -155,10 +180,12 @@ body.locked{overflow:hidden}
 <body>
 <div class="wrap" id="root">…</div>
 <div id="toast" class="toast" style="display:none"></div>
+<script src="icons.js"></script>
 <script src="journey.js"></script>
 <script src="windows.js"></script>
 <script src="soulful.js"></script>
 <script src="near.js"></script>
+<script src="seasons.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

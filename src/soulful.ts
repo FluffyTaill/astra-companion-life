@@ -9,7 +9,8 @@ export const FEATURES = {
   meet: ["greetings", "surprises", "choices", "scenes", "finds", "gifts", "letters", "secrets", "story", "dream", "ach"],
   about: ["plans", "recall", "opinions", "media", "typing", "breaks", "late", "bedtime", "pc", "evening", "dayPlan", "focus"],
   body: ["ills", "selfCare"],
-  near: ["routine", "chains", "startle", "backoff", "firstWeek", "aboutYou", "cards", "favSong", "guests", "theatre"]
+  near: ["routine", "chains", "startle", "backoff", "firstWeek", "aboutYou", "cards", "favSong", "guests", "theatre"],
+  year: ["seasons", "advent", "goals", "dreams", "capsule", "skill", "yearCard"]
 };
 export const FEATURE_IDS = Object.values(FEATURES).flat();
 export const featOn = (s, id) => s.feats?.[id] !== false;

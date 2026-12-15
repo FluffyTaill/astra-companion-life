@@ -46,7 +46,7 @@ function moodKey() {
 function needsPanel() {
   const S = st.soul || {}, N = S.now || {}, j = J(), mood = moodKey(), dead = mood === "spirit";
   const v = { full: 100 - (N.hunger ?? st.hunger ?? 0), energy: N.energy, health: N.health ?? st.health, joy: N.joy, social: N.social, busy: 100 - (N.boredom ?? 0), bond: N.bond };
-  const bar = (k) => `<div class="nd ${k !== "bond" && (v[k] ?? 100) < 25 ? "low" : ""}"><span>${T("bars")[k]}</span><b>${Math.round(v[k] ?? 0)}</b><i><u style="width:${Math.max(0, Math.min(100, v[k] ?? 0))}%"></u></i></div>`;
+  const bar = (k) => `<div class="nd ${k !== "bond" && (v[k] ?? 100) < 25 ? "low" : ""}" style="--h:${ICON_HUE[`n_${k}`]}"><span class="nd-name">${iconSvg(`n_${k}`)}${T("bars")[k]}</span><b>${Math.round(v[k] ?? 0)}</b><i><u style="width:${Math.max(0, Math.min(100, v[k] ?? 0))}%"></u></i></div>`;
   const named = (st.pastimes || []).find((p) => p.state && p.state === N.doing), chips = [];
   if (st.wish && !dead) chips.push(`${T("wants")}: ${T("wishes")[st.wish] || esc(st.wish)}`);
   if (j.ill) chips.push(`${j.ill.icon} ${esc(j.ill.name)}. ${esc(j.ill.hint)}`);
@@ -56,9 +56,9 @@ function needsPanel() {
   if (st.near?.fav && !dead) chips.push(`💗 ${esc(st.near.fav)}`);
   if (named && (N.doingAgo ?? 999) < 120) chips.push(`${T("doingNow")}: ${T("names")[named.id]}`);
   return `<section class="needs">
-    <div class="needs-head"><div class="face" aria-hidden="true">${T("faces")[mood]}</div>
+    <div class="needs-head"><div class="face" aria-hidden="true"><span>${T("faces")[mood]}</span></div>
       <div style="flex:1;min-width:180px"><div class="mood">${T("moodNow")[mood]}</div><div class="muted">${esc(st.level?.name || "")} · ${T("together")(N.together || 1)}${Z().dayMood && !dead ? ` · ${Z().dayMood.icon} ${T("dayIs")(esc(Z().dayMood.name))}` : ""} · ${T("coins")(N.coins ?? st.coins ?? 0)}</div></div>
-      <div class="row">${[["feed", "🍙"], ["play", "🎲"], ["talk", "💬"], ["watch", "🎬"]].map(([k, i]) => `<button class="btn" ${dead ? "disabled" : ""} onclick="${k === "talk" ? "talkNow()" : `openWindow('${k}')`}">${i} ${T("quick")[k]}</button>`).join("")}</div></div>
+      <div class="row">${[["feed", "🍙"], ["play", "🎲"], ["talk", "💬"], ["watch", "🎬"]].map(([k, i]) => `<button class="btn quick" style="--h:${ICON_HUE[k]}" ${dead ? "disabled" : ""} onclick="${k === "talk" ? "talkNow()" : `openWindow('${k}')`}">${iconSvg(k, i)}${T("quick")[k]}</button>`).join("")}</div></div>
     ${S.on ? "" : `<div class="notice" style="margin:12px 0 0">${T("offNow")} <button class="btn primary" onclick="setSoul({on: true})">${T("turnOn")}</button></div>`}
     <div class="bars">${["full", "energy", "health", "joy", "social", "busy", "bond"].map(bar).join("")}</div>
     ${chips.length ? `<div class="needs-chips">${chips.map((c) => `<span>${c}</span>`).join("")}</div>` : ""}</section>`;
@@ -71,6 +71,9 @@ const SECTIONS = {
     items: { icon: "🫧", body: () => itemsCard() },
     scenes: { icon: "🎪", feats: ["scenes", "chains"], body: () => scenesCard() + chainsCard(), dot: () => !!Z().scene },
     theatre: { icon: "🎭", feats: ["theatre"], body: () => theatreCard(), note: () => `${(N().plays || []).reduce((a, p) => a + p.ends.filter((e) => e.got).length, 0)}/${(N().plays || []).reduce((a, p) => a + p.ends.length, 0)}` },
+    room: { icon: "🏠", body: () => roomCard() },
+    calendar: { icon: "🎄", feats: ["advent", "seasons"], body: () => calendarCard(), note: () => (Y().advent ? `${Y().advent.doors.filter((d) => d.open).length}/${Y().advent.today}` : Y().season ? esc(Y().season.name) : ""), dot: () => !!Y().advent && !Y().advent.doors[Y().advent.today - 1].open },
+    skill: { icon: "🎨", feats: ["skill"], body: () => skillCard(), note: () => (Y().skill ? esc(Y().skill.name) : "") },
     deeds: { icon: "🪄", feats: ["routine", "startle"], body: () => deedsCard(), note: () => `${Object.values(N().deeds?.on || {}).filter(Boolean).length}/${Object.keys(N().deeds?.on || {}).length}` },
     remind: { icon: "⏰", body: () => remindCard(), note: () => `${(N().reminders || []).length}`, dot: () => (N().reminders || []).some((r) => r.at - Date.now() < 3600000) },
     feed: { icon: "🍙", feats: ["selfCare"], body: () => feedCard(), note: () => `${T("bars").full}: ${Math.round(100 - (st.soul?.now?.hunger ?? st.hunger ?? 0))}`, dot: () => (st.soul?.now?.hunger ?? st.hunger ?? 0) > 75 },
@@ -88,6 +91,9 @@ const SECTIONS = {
     ach: { icon: "🏅", feats: ["ach"], body: () => achCard(), note: () => `${(st.achievements || []).filter((a) => a.at).length}` },
     gifts: { icon: "🎁", feats: ["gifts", "letters"], body: () => giftsCard(), note: () => `${(st.gifts || []).length}` },
     memory: { icon: "🧠", feats: ["recall", "plans"], body: () => memoryCard(), note: () => `${(st.memories || []).length}` },
+    goals: { icon: "🎯", feats: ["goals"], body: () => goalsCard(), note: () => { const G = Y().goals || []; return G.length ? `${G.filter((g) => g.today).length}/${G.length}` : ""; }, dot: () => (Y().goals || []).some((g) => !g.today) && new Date().getHours() >= 20 },
+    dreams: { icon: "💤", feats: ["dreams", "capsule"], body: () => dreamsCard(), note: () => `${(Y().dreams || []).length}`, dot: () => (Y().capsules || []).some((c) => c.opened && Date.now() - c.opened < 3 * 86400000) },
+    yearcard: { icon: "🎆", feats: ["yearCard"], body: () => yearCard(), note: () => `${Y().year?.year || ""}`, dot: () => !!Y().yearTime },
     about: { icon: "📝", feats: ["aboutYou", "backoff", "firstWeek"], body: () => aboutCard(), note: () => `${Object.keys(N().about || {}).length}/${(N().aboutKeys || []).length}` },
     cards: { icon: "🃏", feats: ["cards"], body: () => cardsCard(), note: () => `${(N().cards || []).filter((c) => c.n).length}/${(N().cards || []).length}` },
     guests: { icon: "🚪", feats: ["guests", "favSong"], body: () => guestsCard(), note: () => esc(N().guest || ""), dot: () => !!N().guest },
@@ -117,8 +123,8 @@ const SECTIONS = {
 const onOff = (x) => T(x ? "on" : "off");
 const sectionOf = (id) => SECTIONS.her[id] || SECTIONS.us[id] || SECTIONS.set[id];
 function tiles() {
-  return Object.entries(SECTIONS).map(([g, list]) => `<h2 class="group">${T("groups")[g]}</h2><div class="tiles">${Object.entries(list).map(([id, s]) => `<button class="tile" id="tile-${id}" onclick="openWindow('${id}')">
-    <span class="tile-icon" aria-hidden="true">${s.icon}</span><span class="tile-name">${T("tiles")[id]}</span><span class="tile-note">${s.note?.() || "&nbsp;"}</span>${s.dot?.() ? `<span class="dot"></span>` : ""}</button>`).join("")}</div>`).join("");
+  return Object.entries(SECTIONS).map(([g, list]) => `<h2 class="group" style="--h:${ICON_HUE[`g_${g}`]}"><span class="badge sm">${iconSvg(`g_${g}`)}</span>${T("groups")[g]}<i></i><small>${Object.keys(list).length}</small></h2><div class="tiles menu">${Object.entries(list).map(([id, s]) => `<button class="tile" style="--h:${ICON_HUE[id] ?? 225}" id="tile-${id}" onclick="openWindow('${id}')">
+    <span class="badge" aria-hidden="true">${iconSvg(id, s.icon)}</span><span class="tile-name">${T("tiles")[id]}</span><span class="tile-note">${s.note?.() || "&nbsp;"}</span>${s.dot?.() ? `<span class="dot"></span>` : ""}</button>`).join("")}</div>`).join("");
 }
 
 // ── the window ──
@@ -126,7 +132,7 @@ let win = "";
 function windowHtml() {
   if (!win) return "";
   return `<div class="win-bg" onmousedown="event.target === this && closeWindow()"><div class="win" role="dialog" aria-modal="true" aria-label="${esc(T("tiles")[win])}" tabindex="-1">
-    <div class="win-head"><span>${sectionOf(win).icon} ${T("tiles")[win]}</span><button class="btn" onclick="closeWindow()" aria-label="${T("wClose")}">✕</button></div>
+    <div class="win-head" style="--h:${ICON_HUE[win] ?? 225}"><span class="win-title"><span class="badge sm">${iconSvg(win, sectionOf(win).icon)}</span>${T("tiles")[win]}</span><button class="btn" onclick="closeWindow()" aria-label="${T("wClose")}">✕</button></div>
     <div class="win-body" id="winBody">${sectionOf(win).body()}${featFoot(sectionOf(win).feats)}</div></div></div>`;
 }
 function openWindow(id) {
@@ -158,7 +164,7 @@ document.addEventListener("keydown", (e) => {
 function render() {
   const S = st.soul || {}, body = document.getElementById("winBody"), at = body && body.dataset.win === win ? body.scrollTop : 0;
   document.getElementById("root").innerHTML = `
-  <div class="top"><div class="plug">Companion Life</div><button class="btn" onclick="toggleLang()">${lang === "ru" ? "EN" : "RU"}</button></div>
+  <div class="top"><div class="plug" style="--h:${ICON_HUE.logo}"><span class="badge sm">${iconSvg("logo")}</span>Companion Life</div><button class="btn" onclick="toggleLang()">${lang === "ru" ? "EN" : "RU"}</button></div>
   ${needsPanel()}
   ${lifeBanner()}
   ${banner ? `<div class="${banner.cls}">${esc(banner.text)}</div>` : ""}

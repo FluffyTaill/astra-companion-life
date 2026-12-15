@@ -35,6 +35,8 @@ import { DEEDS, deedOn, MEDIA_KEYS, pressKey, screenOff, notify, wallpaperNow, s
   cleanReminder, dueReminders, whenFrom } from "./deeds";
 import { routineNow, CHAINS, chainFits, pickChain, chainStep, startled, backoff, WEEK1, ABOUT, cleanAbout, aboutLine, noteTrack, favTrack, visitCard, readVisit, receiveGuest, guestLine, guestDiary,
   dice, coin, miniLine, miniCoins, nearLine } from "./company";
+import { SEASONS, seasonOf, SNOW, ADVENT, adventDay, openDoor, ADVENT_CALL, newYearLine, cleanGoal, streak, tickGoal, lostStreak, GOAL_MILES, goalLine, dreamOf, SPANS, CAPSULE_LINES, newCapsule, openCapsules,
+  STAGE_AT, SKILLS, PRACTICE, PRAISED, stageOf, practise, skillLine, YEAR_CALL, pickLine, dayBefore } from "./seasons";
 import { DECK, dropCard, PLAYS, playOf, playEnds, playStep } from "./stage";
 import { BOND_DAY, gainBondOn, FOOD_SHOP, PRESENTS, canBuy, sick, rps, guess, weekLetter, foldDay, statsFor } from "./more";
 // the sky around her (tools/gen_life_assets.py); the things she holds (book.glb, cup.glb, plush.glb, hold.vrma,
@@ -216,6 +218,8 @@ var soul = { energy: 80, boredom: 20, social: 60, joy: 60, bond: 10, at: 0, next
   life: "alive", lifeAt: 0, coma: null, spirit: null, returns: 0, past: [], ill: null, illAt: 0, sweets: [], pantry: { food: 2, med: 1 }, bites: null, lonelyDays: 0,
   surprises: [], surpriseDay: "", surpSeen: [], meetAt: 0, finds: [], findAt: 0, dream: null, dreams: [], story: { done: 0, at: 0, answers: [] }, storySaid: 0,
   choice: null, choiceAt: 0, did: {}, later: [], events: [], secrets: 0, secretAt: 0, tales: 0, ruleLast: {}, absentPaid: 0, musingAt: 0,
+  // seasons.ts
+  advent: null, adventSaid: "", nySaid: null, seasonSaid: "", snowSaid: 0, dreamDay: "", dreamLog: [], goals: [], goalMorn: "", goalEve: "", capsules: [], capsuleTell: false, skill: "", skills: {}, skillDay: "", praiseDay: "", yearSaid: 0,
   // deeds.ts, company.ts, stage.ts
   deedMem: {}, reminders: [], notes: [], unheard: 0, week1: 0, aboutDay: "", aboutLast: "", cards: {}, cardDay: "", tracks: {}, trackNow: "", favAt: 0, guest: null, guests: [], endings: {}, miniDay: null, wallBefore: "",
   chainAt: 0, chainLast: "", chain: null, stage: null, volWas: -1, startleAt: 0, sulkPose: 0,
@@ -226,6 +230,7 @@ var KEEP = ["energy", "boredom", "social", "joy", "bond", "at", "day", "snacks",
   "hunger", "restless", "totals", "arrivals", "bedtimes", "appSeen", "gifts", "giftAt", "ach", "level", "goalSaid", "plan", "planDay", "planAskedDay",
   "planCheckDay", "careAt", "hobby", "hobbyDay", "wishAt", "recent", "openings", "topics", "talkAt", "talkDay", "threads", "playedGames", "dayMood", "habits", "habitDay", "opinion", "opinionAt", "opinions", "herDiary", "lastChoice", "itemAt", "sceneSeen", "sceneAt", "artists", "lastDay", "lastActive", "greetDay", "cleanupDay", "bedSaid", "weatherSaid", "backupDay", "bondDay", "coins", "coinMin", "health", "things", "memories", "months",
   "letterAt", "albumList", "recallAt", "sickSaid", "deedMem", "reminders", "notes", "week1", "aboutDay", "aboutLast", "cards", "cardDay", "tracks", "guest", "guests", "endings", "miniDay", "wallBefore", "chainAt", "chainLast",
+  "advent", "adventSaid", "nySaid", "seasonSaid", "snowSaid", "dreamDay", "dreamLog", "goals", "goalMorn", "goalEve", "capsules", "skill", "skills", "skillDay", "praiseDay", "yearSaid",
   "life", "lifeAt", "coma", "spirit", "returns", "past", "ill", "illAt", "sweets", "pantry", "bites", "lonelyDays", "surprises", "surpriseDay", "surpSeen",
   "finds", "findAt", "dream", "dreams", "story", "storySaid", "choice", "choiceAt", "did", "later", "events", "secrets", "secretAt", "tales", "ruleLast", "absentPaid"];
 
@@ -1216,8 +1221,8 @@ async function journeyTick(ctx, db, e) {
     saveSoul();
     return true;
   }
+  if (!s.vacation && ((await seasonsTick(ctx, db, e)) || (await nearTick(ctx, db, e)))) return true;
   if (!here || !free || soul.sulk) return false;
-  if (await nearTick(ctx, db, e)) return true;
   if (await soulfulTick(ctx, db, e)) return true;
   if (focused(s)) return false;
 
@@ -2791,7 +2796,7 @@ function getState(ctx) {
   const have = packStates();
   const lang = langOf(db.soul);
   const lv = friendship(soul.bond, lang);
-  return { soul: { ...db.soul, now: soulNow() }, journey: journeyState(db.soul, lang), soulful: soulfulState(db.soul, lang), near: nearState(db.soul, lang), ruleEvents: RULE_EVENTS, commands: commandsStatus(ctx), character: activeCharacter(), ownPack: !!basePackFile(),
+  return { soul: { ...db.soul, now: soulNow() }, journey: journeyState(db.soul, lang), soulful: soulfulState(db.soul, lang), near: nearState(db.soul, lang), year: seasonsState(db.soul, lang), ruleEvents: RULE_EVENTS, commands: commandsStatus(ctx), character: activeCharacter(), ownPack: !!basePackFile(),
     characters: CHARACTERS, langs: LANGS, diary: diaryList(db),
     pastimes: PASTIMES.map((p) => ({ id: p.id, state: stateFor(p, have) })),
     level: { ...lv, next: LEVELS[lv.index + 1]?.min ?? null, levels: LEVELS.map((l) => l[lang] || l.en) },
@@ -3171,6 +3176,188 @@ function nearState(s, lang) {
   };
 }
 
+// ── the year around her (seasons.ts): seasons, the December calendar, goals, dreams, capsules, her learning ──
+var yearLine = (book, lang) => pick(book[lang] || book.en);
+async function seasonsTick(ctx, db, e) {
+  const s = db.soul, { now, hour, day, here, free, have, play, today } = e, lang = nearLang(s), d = new Date(now), year = d.getFullYear(), yk = d.getMonth() === 0 ? year - 1 : year;
+  const go = async (names) => {
+    const st = free ? stateFor({ names }, have) : "";
+    if (st) await play(st);
+  };
+  // the last hour of the year and the first minutes of the next
+  if (featOn(s, "advent") && here) {
+    if (soul.nySaid?.year !== yk) soul.nySaid = { year: yk, keys: [] };
+    const n = newYearLine(d, soul.nySaid.keys, lang);
+    if (n) {
+      soul.nySaid.keys.push(n.key);
+      await go(["as_lively_yay", "excited", "clap", "spin"]);
+      await speak(ctx, db, n.text, { quiet: true, games: true });
+      saveSoul();
+      return true;
+    }
+  }
+  // a letter whose day has come is opened, whether you are here or not
+  if (featOn(s, "capsule") && (soul.capsules || []).some((c) => !c.opened && c.open <= now)) {
+    openCapsules(soul.capsules, now, lang);
+    soul.capsuleTell = true;
+    saveSoul();
+  }
+  if (!here || soul.sulk) return false;
+  const calm = free && now - soul.said > 60000, met = now - (soul.meetAt || 0) > 60000;
+  if (soul.capsuleTell && calm) {
+    soul.capsuleTell = false;
+    await go(["hello", "clap", "wave"]);
+    await speak(ctx, db, pick((CAPSULE_LINES[lang] || CAPSULE_LINES.en).open));
+    return true;
+  }
+  if (featOn(s, "seasons")) {
+    // the first days of a season: a word about it, once
+    const season = seasonOf(d.getMonth()), sk = `${yk}-${season}`;
+    if (soul.seasonSaid !== sk) {
+      if (!(d.getDate() <= 3 && [11, 2, 5, 8].includes(d.getMonth()))) soul.seasonSaid = sk;
+      else if (calm && met) {
+        soul.seasonSaid = sk;
+        await go(["think", "as_lively_peace"]);
+        await speak(ctx, db, SEASONS[season][lang][1]);
+        return true;
+      }
+    }
+    // the first snow of this winter
+    const snowKey = d.getMonth() >= 6 ? year : year - 1;
+    if (soul.weather?.kind === "snow" && soul.snowSaid !== snowKey && calm) {
+      soul.snowSaid = snowKey;
+      await go(["excited", "as_peek", "clap"]);
+      await speak(ctx, db, yearLine(SNOW, lang));
+      return true;
+    }
+  }
+  // what she dreamt, in the morning
+  if (featOn(s, "dreams") && hour >= 5 && hour < 12 && soul.dreamDay !== day && calm && met && daysTogether(soul, now) > 1) {
+    soul.dreamDay = day;
+    const yd = dayBefore(day);
+    const text = forYou(s, dreamOf(soul.diary[yd], { guest: (soul.guests || []).some((g) => g.day === yd), film: !!soul.watchAt && dayKey(new Date(soul.watchAt)) === yd, weather: soul.weather?.kind || "" }, lang));
+    soul.dreamLog = [{ day, text }, ...(soul.dreamLog || [])].slice(0, 14);
+    await go(["yawn", "think", "stretch"]);
+    await speak(ctx, db, text);
+    saveSoul();
+    return true;
+  }
+  // December: today's door of the calendar is still shut
+  const ad = adventDay(d);
+  if (featOn(s, "advent") && ad && soul.adventSaid !== day && !(soul.advent?.year === year && soul.advent.open.includes(ad)) && calm && now - (soul.meetAt || 0) > 120000) {
+    soul.adventSaid = day;
+    await go(["as_peek", "excited", "clap"]);
+    await speak(ctx, db, pickLine(ADVENT_CALL, lang, { n: ad }));
+    return true;
+  }
+  // goals: a streak that broke yesterday, and what is not ticked by the evening
+  if (featOn(s, "goals") && (soul.goals || []).length && calm) {
+    if (soul.goalMorn !== day) {
+      soul.goalMorn = day;
+      const g = soul.goals.find((x) => lostStreak(x, day));
+      if (g) {
+        await speak(ctx, db, forYou(s, goalLine(lang, "lost", { goal: g.text })));
+        return true;
+      }
+    }
+    if (hour >= 20 && soul.goalEve !== day) {
+      soul.goalEve = day;
+      const g = soul.goals.find((x) => !x.days?.[day]);
+      if (g) {
+        await speak(ctx, db, forYou(s, goalLine(lang, "evening", { goal: g.text })));
+        return true;
+      }
+    }
+  }
+  if (focused(s) || !calm) return false;
+  // something she is learning: she picks it herself, then a day of practice at a time
+  if (featOn(s, "skill")) {
+    if (!soul.skill && daysTogether(soul, now) >= 3 && now - soul.said > 5 * 60000) {
+      soul.skill = pick(Object.keys(SKILLS));
+      await go(["think", "excited"]);
+      await speak(ctx, db, skillLine(soul.skill, 0, lang));
+      saveSoul();
+      return true;
+    }
+    if (soul.skill && soul.skillDay !== day && today.work > 30 && now - soul.said > 8 * 60000) {
+      const r = practise(soul, soul.skill, day), B = SKILLS[soul.skill][lang];
+      saveSoul();
+      if (r.up) {
+        if (r.stage === STAGE_AT.length - 1) soul.gifts.unshift({ day, kind: "skill", text: B.gift });
+        await go(["as_lively_yay", "clap", "as_lively_peace"]);
+        await speak(ctx, db, B.stages[r.stage]);
+        return true;
+      }
+      if (Math.random() < 0.3) {
+        await speak(ctx, db, pickLine(PRACTICE, lang, { skill: B.name }));
+        return true;
+      }
+    }
+  }
+  // the last days of December: the year in one card
+  if (featOn(s, "yearCard") && d.getMonth() === 11 && d.getDate() >= 26 && soul.yearSaid !== year && now - soul.said > 10 * 60000) {
+    soul.yearSaid = year;
+    await go(["as_lively_heart", "clap"]);
+    await speak(ctx, db, yearLine(YEAR_CALL, lang));
+    return true;
+  }
+  return false;
+}
+// a word and a movement from the page's buttons
+async function pageSay(ctx, db, text, names) {
+  const st = standing() ? stateFor({ names }, packStates()) : "";
+  if (st) {
+    Object.assign(soul, { doing: st, doingAt: Date.now() });
+    await ctx.fireTrigger("anim_play", { state: st }).catch(() => {});
+  }
+  const t = forYou(db.soul, text);
+  await speak(ctx, db, t, { quiet: true });
+  return t;
+}
+async function doorOpen(ctx, n) {
+  const db = loadDb();
+  if (!soul.at) loadSoul();
+  if (!alive(soul)) return null;
+  const r = openDoor(soul, new Date(), Number(n), nearLang(db.soul));
+  if (!r) return null;
+  saveSoul();
+  r.text = await pageSay(ctx, db, r.text, ["as_lively_yay", "excited", "clap"]);
+  return r;
+}
+async function goalTick(ctx, id, byText = "") {
+  const db = loadDb(), lang = nearLang(db.soul), day = dayKey();
+  if (!soul.at) loadSoul();
+  const want = String(byText).toLowerCase().trim(), g = (soul.goals || []).find((x) => (id ? x.id === id : want && (x.text.toLowerCase().includes(want) || want.includes(x.text.toLowerCase()))));
+  if (!g) return null;
+  const r = tickGoal(g, day);
+  if (!r.fresh) return { n: r.n, line: "" };
+  const mile = GOAL_MILES.includes(r.n);
+  Object.assign(soul, { joy: clamp(soul.joy + (mile ? 10 : 4)) });
+  gainBondOn(soul, 0.08, day, "chat");
+  saveSoul();
+  return { n: r.n, line: await pageSay(ctx, db, goalLine(lang, mile ? "mile" : "done", { goal: g.text, n: r.n }), mile ? ["as_lively_yay", "clap", "spin"] : ["as_lively_peace", "clap", "peace"]) };
+}
+function yearFacts(lang) {
+  const t = totalsOf(), lv = friendship(soul.bond, lang);
+  return { year: new Date().getFullYear(), days: t.days, pats: t.pats, hours: Math.round(t.workHours), music: Math.round(t.musicHours), fed: t.fed, level: lv.name, finds: (soul.finds || []).length,
+    cards: Object.keys(soul.cards || {}).length, endings: Object.values(soul.endings || {}).reduce((a, x) => a + x.length, 0), guests: (soul.guests || []).length, streak: Math.max(0, ...(soul.goals || []).map((g) => g.best || 0)),
+    artist: topArtist(soul), song: favTrack(soul), dreams: (soul.dreamLog || []).length };
+}
+function seasonsState(s, lang) {
+  const L = lang === "ru" ? "ru" : "en", d = new Date(), day = dayKey(), ad = adventDay(d), open = soul.advent?.year === d.getFullYear() ? soul.advent.open : [], season = seasonOf(d.getMonth());
+  const stage = soul.skill ? stageOf(soul.skills?.[soul.skill] || 0) : 0;
+  return {
+    season: featOn(s, "seasons") ? { icon: SEASONS[season].icon, name: SEASONS[season][L][0], id: season } : null,
+    advent: ad && featOn(s, "advent") ? { today: ad, doors: ADVENT.map((x, i) => ({ n: i + 1, open: open.includes(i + 1), can: i + 1 <= ad, icon: open.includes(i + 1) ? x[0] : "", text: open.includes(i + 1) ? x[L === "ru" ? 1 : 2] : "" })) } : null,
+    goals: (soul.goals || []).map((g) => ({ id: g.id, text: g.text, streak: streak(g, day), best: g.best || 0, today: !!g.days?.[day], week: [6, 5, 4, 3, 2, 1, 0].map((n) => !!g.days?.[dayBefore(day, n)]) })),
+    dreams: soul.dreamLog || [],
+    capsules: (soul.capsules || []).map((c) => ({ id: c.id, made: c.made, open: c.open, opened: c.opened, text: c.opened ? c.text : "", reply: c.reply })), spans: Object.keys(SPANS),
+    skill: soul.skill ? { id: soul.skill, icon: SKILLS[soul.skill].icon, name: SKILLS[soul.skill][L].name, stage, xp: soul.skills?.[soul.skill] || 0, at: STAGE_AT[stage], next: STAGE_AT[stage + 1] ?? null, line: skillLine(soul.skill, stage, L), stages: STAGE_AT.length } : null,
+    skills: Object.entries(SKILLS).map(([id, k]) => ({ id, icon: k.icon, name: k[L].name, stage: stageOf(soul.skills?.[id] || 0) })), praised: soul.praiseDay === day,
+    year: yearFacts(lang), yearTime: d.getMonth() === 11 && d.getDate() >= 20
+  };
+}
+
 // settings worth sharing: her character, her words, your rules (not her memories)
 var SHARED = ["character", "persona", "name", "custom", "rules", "quiet", "pomodoro", "lang", "voiceMood", "props", "sky"];
 
@@ -3269,6 +3456,14 @@ export const app = plugin({
       input: schema.object({}),
       run: async () => JSON.stringify((soul.memories || []).slice(0, 30))
     }),
+    companion_goal: tool({
+      description: "Companion Life: the user keeps daily goals with the avatar (see companion_mood: goals). When the user says a goal is done today, tick it. Отметить цель на сегодня.",
+      input: schema.object({ goal: schema.string().describe("the goal's text, or a part of it") }),
+      run: async ({ goal }, ctx) => {
+        const r = await goalTick(ctx, "", String(goal || ""));
+        return r ? (r.line ? `ticked, ${r.n} day(s) in a row; her words: ${r.line}` : "it was ticked today already") : "no such goal: the user adds goals on the Companion Life page";
+      }
+    }),
     companion_remind: tool({
       description: "Companion Life: the avatar reminds the user of something at a time, aloud and with a Windows notice — when the user asks to be reminded or to set a timer. Напомнить / таймер.",
       input: schema.object({ text: schema.string().describe("what to remind of, in the user's words; empty for a plain timer"), when: schema.string().describe("'18:30' (today, or tomorrow if that hour has passed) or a number of minutes from now, e.g. '25'") }),
@@ -3291,6 +3486,7 @@ export const app = plugin({
       run: async () => {
         const s = loadDb().soul, mood = moodOf(soul), p = s.persona;
         return JSON.stringify({ ...soulNow(), who: whoText(s), moodOfTheDay: featOn(s, "dayMood") ? moodToday()?.en[0] : "", habits: Object.keys(soul.habits || {}), knowsAboutUser: OPINIONS.filter((o) => soul.opinions?.[o.id]).map((o) => o.en[2]), playing: media.now?.playing ? media.now : null, level: friendship(soul.bond, langOf(s)).name, health: Math.round(soul.health ?? 100), ill: sick(soul),
+          goals: (soul.goals || []).map((g) => ({ goal: g.text, doneToday: !!g.days?.[dayKey()], daysInARow: streak(g, dayKey()) })), learning: soul.skill ? SKILLS[soul.skill].en.name : "", lastDream: soul.dreamLog?.[0]?.day === dayKey() ? soul.dreamLog[0].text : "",
           aboutUser: cleanAbout(s.about), busyWith: featOn(s, "routine") ? routineNow(new Date().getHours()).en : "", guestToday: soul.guest?.day === dayKey() ? soul.guest.name : "",
           life: soul.life || "alive", asks: (() => {
             const c = soul.choice && CHOICES.find((x) => x.id === soul.choice.id), t = c && (c[langOf(s)] || c.en);
@@ -3454,6 +3650,51 @@ export const app = plugin({
         import_node_fs.mkdirSync(dir, { recursive: true });
         import_node_child_process.spawn("explorer.exe", [dir], { detached: true, stdio: "ignore" }).unref();
         return true;
+      },
+      // the December calendar, goals, letters to the future, what she is learning
+      openDoor: async (p, ctx) => doorOpen(ctx, p.n),
+      addGoal: async (p) => {
+        const text = cleanGoal(p.text);
+        if (!text || (soul.goals || []).length >= 5 || (soul.goals || []).some((g) => g.text === text)) return false;
+        soul.goals = [...(soul.goals || []), { id: Math.random().toString(36).slice(2, 10), text, days: {}, best: 0, made: dayKey() }];
+        saveSoul();
+        return true;
+      },
+      tickGoal: async (p, ctx) => goalTick(ctx, String(p.id || "")),
+      delGoal: async (p) => {
+        soul.goals = (soul.goals || []).filter((g) => g.id !== p.id);
+        saveSoul();
+        return true;
+      },
+      addCapsule: async (p, ctx) => {
+        const c = newCapsule(p.text, String(p.span || ""), Date.now());
+        if (!c || (soul.capsules || []).filter((x) => !x.opened).length >= 10) return "";
+        soul.capsules = [c, ...(soul.capsules || [])].slice(0, 40);
+        saveSoul();
+        const db = loadDb();
+        return pageSay(ctx, db, pick((CAPSULE_LINES[nearLang(db.soul)] || CAPSULE_LINES.en).kept), ["shy", "as_lively_heart", "think"]);
+      },
+      delCapsule: async (p) => {
+        soul.capsules = (soul.capsules || []).filter((c) => c.id !== p.id);
+        saveSoul();
+        return true;
+      },
+      setSkill: async (p, ctx) => {
+        if (!SKILLS[p.id]) return "";
+        soul.skill = p.id;
+        saveSoul();
+        const db = loadDb();
+        return pageSay(ctx, db, skillLine(p.id, stageOf(soul.skills?.[p.id] || 0), nearLang(db.soul)), ["think", "excited", "as_lively_peace"]);
+      },
+      praise: async (_p, ctx) => {
+        const day = dayKey();
+        if (!soul.skill || soul.praiseDay === day) return "";
+        soul.praiseDay = day;
+        practise(soul, soul.skill, day, 0.5);
+        soul.joy = clamp(soul.joy + 8);
+        saveSoul();
+        const db = loadDb();
+        return pageSay(ctx, db, pickLine(PRAISED, nearLang(db.soul)), ["shy", "as_lively_heart", "clap"]);
       },
       talkNow: async (_p, ctx) => talkNow(ctx, loadDb()),
       lookNow: async () => {
@@ -3663,7 +3904,7 @@ export const app = plugin({
   healthCheck: () => ({ healthy: true, status: "ok" })
 });
 // for test/*.test.mjs
-export const internals = { deedsTick, errand, addReminder, nearTick, startChain, chainTick, stageStep, miniGame, visitOut, visitIn, nearState, heardYou, deedLog, sys: () => sys, soulfulTick, startScene, sceneTick, giveItem, answerOpinion, writeDiary, astraSync, saveCardImage, soulfulState, forYou, focused, media: () => media, talkNow, talkTime, whoText, startWatching, endWatching, watchTick, onGame, cheer, moveFor, lineFor, say, wakeTick, dozing, fan, getState, setSharedSoul, newLife, callBack, rulesTick, journeyTick, journeyState, applyLifeNote, noteLife, happened: () => happened, loadDb, saveSettings, resetSoul, saveSoul, loadSoul, app, guard, setMark, checkSoul, givePresent, switchSoul, soulFile, feed, backupNow, listBackups, restoreBackup, starterPlan, persOf, astraPrompt, cleanPersona, persFrom, styleText, callName, reactionGroup, personaFromPrompt, characterCard, chronoOf, PROPS_READY, moodOf, driftSoul, pickPastime, stateFor, bondAfterAbsence, quietNow, PASTIMES, PHRASES, CHARACTERS, phraseFor,
+export const internals = { seasonsTick, seasonsState, doorOpen, goalTick, deedsTick, errand, addReminder, nearTick, startChain, chainTick, stageStep, miniGame, visitOut, visitIn, nearState, heardYou, deedLog, sys: () => sys, soulfulTick, startScene, sceneTick, giveItem, answerOpinion, writeDiary, astraSync, saveCardImage, soulfulState, forYou, focused, media: () => media, talkNow, talkTime, whoText, startWatching, endWatching, watchTick, onGame, cheer, moveFor, lineFor, say, wakeTick, dozing, fan, getState, setSharedSoul, newLife, callBack, rulesTick, journeyTick, journeyState, applyLifeNote, noteLife, happened: () => happened, loadDb, saveSettings, resetSoul, saveSoul, loadSoul, app, guard, setMark, checkSoul, givePresent, switchSoul, soulFile, feed, backupNow, listBackups, restoreBackup, starterPlan, persOf, astraPrompt, cleanPersona, persFrom, styleText, callName, reactionGroup, personaFromPrompt, characterCard, chronoOf, PROPS_READY, moodOf, driftSoul, pickPastime, stateFor, bondAfterAbsence, quietNow, PASTIMES, PHRASES, CHARACTERS, phraseFor,
   standing, soul, soulNow, soulTick, diaryToday, spanText, PERSONALITIES, activity: () => activity, appKindOf, friendship, greetingKey, lifeBlock,
   writeLifeBlock, voiceTrigger, langOf, ACHIEVEMENTS, LEVELS, HOBBIES, GIFTS, totalsOf, lateHour, median };
 if (require.main === module) app.run();
