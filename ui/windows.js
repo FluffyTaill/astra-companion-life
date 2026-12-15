@@ -3,6 +3,7 @@
 // Loaded before app.js, like journey.js.
 const WINDOWS_I18N = {
   ru: {
+    voiceOff: "Голос Astra выключен, поэтому её фраз не слышно. Нажми «Голос» на панели внизу окна Astra.",
     wClose: "Закрыть", faces: { happy: "😊", calm: "🙂", bored: "😶", lonely: "🥺", sleepy: "😴", sulk: "😤", ill: "🤒", spirit: "🕯️", coma: "😵" }, moodNow: { happy: "Радостная", calm: "Спокойная", bored: "Скучает", lonely: "Ей одиноко", sleepy: "Сонная", sulk: "Обиделась", ill: "Приболела", spirit: "Она дух", coma: "Без сознания" },
     bars: { full: "Сытость", energy: "Бодрость", health: "Здоровье", joy: "Радость", social: "Общение", busy: "Занятость", bond: "Привязанность" },
     offNow: "Сейчас она не живёт своей жизнью.", turnOn: "Включить", wants: "Хочет", doingNow: "Сейчас", stepsLeft: "Осталось несколько шагов, чтобы она могла двигаться и говорить.", stepsGo: "Настроить",
@@ -20,6 +21,7 @@ const WINDOWS_I18N = {
     lifeOn: "Живёт своей жизнью", shop: "Магазин"
   },
   en: {
+    voiceOff: "Astra's voice is off, so her phrases can't be heard. Press “Voice” on the bar at the bottom of the Astra window.",
     wClose: "Close", faces: { happy: "😊", calm: "🙂", bored: "😶", lonely: "🥺", sleepy: "😴", sulk: "😤", ill: "🤒", spirit: "🕯️", coma: "😵" }, moodNow: { happy: "Happy", calm: "Calm", bored: "Bored", lonely: "Lonely", sleepy: "Sleepy", sulk: "Sulking", ill: "Unwell", spirit: "A spirit", coma: "Fainted" },
     bars: { full: "Fed", energy: "Energy", health: "Health", joy: "Joy", social: "Company", busy: "Busy", bond: "Attachment" },
     offNow: "She is not living her own life now.", turnOn: "Turn on", wants: "Wants", doingNow: "Now", stepsLeft: "A few steps are left before she can move and talk.", stepsGo: "Set up",
@@ -168,6 +170,7 @@ function render() {
   ${needsPanel()}
   ${lifeBanner()}
   ${banner ? `<div class="${banner.cls}">${esc(banner.text)}</div>` : ""}
+  ${st.voiceOff ? `<div class="err">🔇 ${T("voiceOff")}</div>` : ""}
   ${!S.setup || cmdState() !== "ok" ? `<div class="notice row" style="justify-content:space-between"><span>${T("stepsLeft")}</span><button class="btn primary" onclick="openWindow('setup')">${T("stepsGo")}</button></div>` : ""}
   ${st.tampered ? `<div class="err">${esc(T("tampered")(String(st.tampered.at).slice(0, 10), T("tamperWhy")[st.tampered.why] || st.tampered.why))}</div>` : ""}
   ${restoreBanner()}

@@ -742,7 +742,7 @@ function toggleLang() {
 // her needs change by themselves: the card follows them while the page is open
 setInterval(() => {
   if (!st.soul?.on || document.hidden || document.querySelector("input:focus, textarea:focus, select:focus")) return;
-  call("soulNow").then((n) => { st.soul.now = n; render(); }).catch(() => {});
+  call("soulNow").then((n) => { st.soul.now = n; if ("voiceOff" in n) st.voiceOff = n.voiceOff; render(); }).catch(() => {});
 }, 10000);
 
 refresh().catch((e) => {

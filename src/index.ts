@@ -591,6 +591,7 @@ async function say(ctx, db, key, { force = false, vars = {} } = {}) {
   // the voice for the mood, when its command is there
   let trigger = voiceTrigger(s, mood);
   if (trigger !== "anim_say" && ![...(ctx.activeTriggers || [])].some((a) => a === trigger || a === TRIGGER_PREFIX + trigger)) trigger = "anim_say";
+  soul.words = { text, at: now };
   await ctx.fireTrigger(trigger, { text }).catch(() => {});
   await moveFor(ctx, text, key);
   return true;
@@ -617,6 +618,46 @@ function soulEvents() {
     }
   } catch {}
   return ev;
+}
+
+// Astra's own voice switch: while it is off, Astra takes her phrases and plays nothing, without an error.
+// Only read here; switching it is yours.
+var voiceSeen = { at: 0, off: false };
+function astraVoiceOff() {
+  if (Date.now() - voiceSeen.at > 4000 || guard.test) {
+    voiceSeen.at = Date.now();
+    try {
+      voiceSeen.off = JSON.parse(import_node_fs.readFileSync(import_node_path.join(CFG, "settings.json"), "utf8"))?.voice?.tts_enabled === false;
+    } catch {
+      voiceSeen.off = false;
+    }
+  }
+  return voiceSeen.off;
+}
+// ── the widget on Astra's home screen (ui/widget.js) ──
+var isFree = (id, level) => !canBuy(FOOD_SHOP[id] || { level: 0, cost: 0 }, level, soul.coins || 0);
+function widgetState() {
+  if (!soul.at) loadSoul();
+  const s = loadDb().soul, lang = nearLang(s), n = soulNow(), level = friendship(soul.bond, lang), now = Date.now(), day = dayKey(), pc = (x) => Math.max(0, Math.min(100, Math.round(x ?? 0)));
+  const life = soul.life || "alive", mood = life === "spirit" || life === "gone" ? "spirit" : life === "coma" ? "coma" : soul.sulk ? "sulk" : soul.ill || (soul.health ?? 100) < 40 ? "ill" : n.mood || "calm";
+  const r = routineNow(new Date().getHours()), next = (soul.reminders || []).find((x) => x.at > now && x.at - now < 12 * 3600000), goals = soul.goals || [];
+  return {
+    lang, on: !!s.on, mood, voiceOff: !!s.talk && astraVoiceOff(), level: level.name, days: n.together,
+    bars: { full: pc(100 - n.hunger), energy: pc(n.energy), health: pc(n.health), joy: pc(n.joy), social: pc(n.social), busy: pc(100 - n.boredom), bond: pc(n.bond) },
+    doing: alive(soul) && featOn(s, "routine") ? `${r.icon} ${r[lang]}` : "", words: soul.words && now - soul.words.at < 30 * 60000 ? soul.words.text : "",
+    goals: goals.length ? [goals.filter((g) => g.days?.[day]).length, goals.length] : null, next: next ? { time: new Date(next.at).toTimeString().slice(0, 5), text: next.timer ? "" : next.text } : null,
+    foods: Object.entries(FOODS).filter(([id]) => isFree(id, level.index)).map(([id, f]) => ({ id, name: f[lang] || f.en, icon: f.icon, cost: FOOD_SHOP[id]?.cost || 0 })),
+    items: Object.entries(ITEMS).map(([id, it]) => ({ id, icon: it.icon, name: (it[lang] || it.en).name, wait: now - (soul.itemAt?.[id] || 0) < it.again * 60000 }))
+  };
+}
+// one tap: something that costs nothing and has not been given just now
+function freeFood() {
+  const level = friendship(soul.bond).index, list = Object.keys(FOODS).filter((id) => isFree(id, level) && !FOOD_SHOP[id]?.cost && !FOODS[id].drink);
+  return list.length ? pick(list) : "";
+}
+function freshItem() {
+  const list = Object.keys(ITEMS).filter((id) => Date.now() - (soul.itemAt?.[id] || 0) >= ITEMS[id].again * 60000);
+  return list.length ? pick(list) : "";
 }
 
 function soulNow() {
@@ -1180,7 +1221,8 @@ async function speak(ctx, db, text, { quiet = false, games = false } = {}) {
   if (!text || !s.talk || activity.mic && s.calls || s.dndUntil > Date.now() || (activity.idleSec > 300 && !soul.watching && !games)) return false;
   if (!quiet && (quietNow(s) || (GAMES.has(activity.proc) && !games))) return false;
   soul.said = Date.now();
-  await ctx.fireTrigger("anim_say", { text: forYou(s, text) }).catch(() => {});
+  soul.words = { text: forYou(s, text), at: soul.said };
+  await ctx.fireTrigger("anim_say", { text: soul.words.text }).catch(() => {});
   return true;
 }
 // a find put on the shelf, with a word about it
@@ -2797,7 +2839,7 @@ function getState(ctx) {
   const lang = langOf(db.soul);
   const lv = friendship(soul.bond, lang);
   return { soul: { ...db.soul, now: soulNow() }, journey: journeyState(db.soul, lang), soulful: soulfulState(db.soul, lang), near: nearState(db.soul, lang), year: seasonsState(db.soul, lang), ruleEvents: RULE_EVENTS, commands: commandsStatus(ctx), character: activeCharacter(), ownPack: !!basePackFile(),
-    characters: CHARACTERS, langs: LANGS, diary: diaryList(db),
+    voiceOff: !!db.soul.talk && astraVoiceOff(), characters: CHARACTERS, langs: LANGS, diary: diaryList(db),
     pastimes: PASTIMES.map((p) => ({ id: p.id, state: stateFor(p, have) })),
     level: { ...lv, next: LEVELS[lv.index + 1]?.min ?? null, levels: LEVELS.map((l) => l[lang] || l.en) },
     achievements: ACHIEVEMENTS.map((a) => ({ id: a.id, title: a[lang] || a.en, at: soul.ach[a.id] || "" })),
@@ -3528,10 +3570,31 @@ export const app = plugin({
       id: "companion-life", slot: "page.custom", label: "Companion Life",
       iconSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M9 11h1.5l1-2 1.5 4 1-2H15"/></svg>',
       url: "index.html", width: 0, height: 0, transparent: true
+    }, {
+      // her state on Astra's home screen: a card, or just her face; the bigger view feeds her and cheers her up
+      id: "companion-life-state", slot: "desktop.widget", label: "Companion Life", url: "widget.html", transparent: true, pointerEvents: true,
+      desktopWidget: {
+        repeatable: false,
+        formats: [
+          { id: "card", label: "Её состояние / Her state", url: "widget.html", previewUrl: "widget.html?sample=1", appearance: "card", defaultW: 4, defaultH: 3, minW: 3, minH: 2, maxW: 8, maxH: 6, minPixelWidth: 240, minPixelHeight: 150 },
+          { id: "icon", label: "Лицо / Her face", url: "widget.html", previewUrl: "widget.html?sample=1", appearance: "icon", defaultW: 2, defaultH: 2, minW: 2, minH: 2, maxW: 2, maxH: 2, fixedSize: true, minPixelWidth: 90, minPixelHeight: 90 }
+        ],
+        surfaces: [{ id: "details", label: "Companion Life", url: "widget.html", kind: "modal", width: 480, height: 460, minWidth: 320, minHeight: 300, maxWidth: 640, maxHeight: 680 }],
+        configFields: []
+      }
     }],
     onCall: {
       getState: async (_p, ctx) => getState(ctx),
-      soulNow: async () => soulNow(),
+      widgetState: async () => widgetState(),
+      widgetFeed: async (p, ctx) => {
+        if (!soul.at) loadSoul();
+        return feed(ctx, p.food ? String(p.food) : freeFood());
+      },
+      widgetGive: async (p, ctx) => {
+        if (!soul.at) loadSoul();
+        return giveItem(ctx, p.id ? String(p.id) : freshItem());
+      },
+      soulNow: async () => ({ ...soulNow(), voiceOff: !!loadDb().soul.talk && astraVoiceOff() }),
       setSoul: async (p) => {
         const s = loadDb().soul;
         const patch = p.patch || {};
@@ -3904,7 +3967,7 @@ export const app = plugin({
   healthCheck: () => ({ healthy: true, status: "ok" })
 });
 // for test/*.test.mjs
-export const internals = { seasonsTick, seasonsState, doorOpen, goalTick, deedsTick, errand, addReminder, nearTick, startChain, chainTick, stageStep, miniGame, visitOut, visitIn, nearState, heardYou, deedLog, sys: () => sys, soulfulTick, startScene, sceneTick, giveItem, answerOpinion, writeDiary, astraSync, saveCardImage, soulfulState, forYou, focused, media: () => media, talkNow, talkTime, whoText, startWatching, endWatching, watchTick, onGame, cheer, moveFor, lineFor, say, wakeTick, dozing, fan, getState, setSharedSoul, newLife, callBack, rulesTick, journeyTick, journeyState, applyLifeNote, noteLife, happened: () => happened, loadDb, saveSettings, resetSoul, saveSoul, loadSoul, app, guard, setMark, checkSoul, givePresent, switchSoul, soulFile, feed, backupNow, listBackups, restoreBackup, starterPlan, persOf, astraPrompt, cleanPersona, persFrom, styleText, callName, reactionGroup, personaFromPrompt, characterCard, chronoOf, PROPS_READY, moodOf, driftSoul, pickPastime, stateFor, bondAfterAbsence, quietNow, PASTIMES, PHRASES, CHARACTERS, phraseFor,
+export const internals = { widgetState, astraVoiceOff, seasonsTick, seasonsState, doorOpen, goalTick, deedsTick, errand, addReminder, nearTick, startChain, chainTick, stageStep, miniGame, visitOut, visitIn, nearState, heardYou, deedLog, sys: () => sys, soulfulTick, startScene, sceneTick, giveItem, answerOpinion, writeDiary, astraSync, saveCardImage, soulfulState, forYou, focused, media: () => media, talkNow, talkTime, whoText, startWatching, endWatching, watchTick, onGame, cheer, moveFor, lineFor, say, wakeTick, dozing, fan, getState, setSharedSoul, newLife, callBack, rulesTick, journeyTick, journeyState, applyLifeNote, noteLife, happened: () => happened, loadDb, saveSettings, resetSoul, saveSoul, loadSoul, app, guard, setMark, checkSoul, givePresent, switchSoul, soulFile, feed, backupNow, listBackups, restoreBackup, starterPlan, persOf, astraPrompt, cleanPersona, persFrom, styleText, callName, reactionGroup, personaFromPrompt, characterCard, chronoOf, PROPS_READY, moodOf, driftSoul, pickPastime, stateFor, bondAfterAbsence, quietNow, PASTIMES, PHRASES, CHARACTERS, phraseFor,
   standing, soul, soulNow, soulTick, diaryToday, spanText, PERSONALITIES, activity: () => activity, appKindOf, friendship, greetingKey, lifeBlock,
   writeLifeBlock, voiceTrigger, langOf, ACHIEVEMENTS, LEVELS, HOBBIES, GIFTS, totalsOf, lateHour, median };
 if (require.main === module) app.run();
