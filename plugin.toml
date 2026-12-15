@@ -1,7 +1,7 @@
 [plugin]
 id = "companion-life"
 name = "Companion Life"
-version = "1.8.0"
+version = "1.9.0"
 description = "Your avatar lives a life of her own: needs and a mood that change through the day, pastimes she picks herself, rare words."
 author = "Taill"
 license = "MIT"
@@ -25,7 +25,7 @@ arch = []
 [config]
 schema = """
 {"type":"object","properties":{
-  "eyes_provider":{"type":"string","enum":["gemini","openrouter","groq","mistral","openai","anthropic","ollama","lmstudio","custom"],"default":"gemini","title":"AI that looks at the screen / ИИ, который смотрит на экран","description":"Only used when looking is switched on on the plugin page. gemini: a free key at aistudio.google.com/apikey. ollama and lmstudio run on this PC, no key. / Нужен, только если на странице плагина включено «Смотреть на экран»."},
+  "eyes_provider":{"type":"string","enum":["gemini","openrouter","groq","mistral","openai","anthropic","ollama","lmstudio","koboldcpp","llamacpp","jan","vllm","text","custom"],"default":"gemini","title":"AI that looks at the screen / ИИ, который смотрит на экран","description":"Only used when looking is switched on on the plugin page. gemini: a free key at aistudio.google.com/apikey. ollama and lmstudio run on this PC, no key. / Нужен, только если на странице плагина включено «Смотреть на экран»."},
   "eyes_key":{"type":"string","format":"password","writeOnly":true,"title":"API key / Ключ API","description":"The key of the chosen service. Not needed for ollama and lmstudio. / Ключ выбранного сервиса."},
   "eyes_model":{"type":"string","default":"","title":"Model / Модель","description":"Empty: the service's default one. It must understand pictures. / Пусто: модель по умолчанию."},
   "eyes_url":{"type":"string","default":"","title":"API address / Адрес API","description":"Only for custom. / Только для custom."}

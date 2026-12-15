@@ -52,6 +52,8 @@ function needsPanel() {
   if (j.ill) chips.push(`${j.ill.icon} ${esc(j.ill.name)}. ${esc(j.ill.hint)}`);
   if (N.quiet) chips.push(`🤫 ${N.mic ? T("micNow") : T("quietNow")}`);
   if (Z().song) chips.push(`🎵 ${T("playing")}: ${esc([Z().song.artist, Z().song.title].filter(Boolean).join(" – "))}`);
+  if (st.near?.routine && !dead) chips.push(`${st.near.routine.icon} ${T("busyNow")}: ${esc(st.near.routine.name)}`);
+  if (st.near?.fav && !dead) chips.push(`💗 ${esc(st.near.fav)}`);
   if (named && (N.doingAgo ?? 999) < 120) chips.push(`${T("doingNow")}: ${T("names")[named.id]}`);
   return `<section class="needs">
     <div class="needs-head"><div class="face" aria-hidden="true">${T("faces")[mood]}</div>
@@ -67,10 +69,13 @@ const SECTIONS = {
   her: {
     today: { icon: "✨", feats: ["surprises", "choices", "greetings"], body: () => todayCard(), note: () => (J().choice ? T("tileAsks") : J().story?.ready ? T("tileChapter") : ""), dot: () => !!(J().choice || J().story?.ready) },
     items: { icon: "🫧", body: () => itemsCard() },
-    scenes: { icon: "🎪", feats: ["scenes"], body: () => scenesCard(), dot: () => !!Z().scene },
+    scenes: { icon: "🎪", feats: ["scenes", "chains"], body: () => scenesCard() + chainsCard(), dot: () => !!Z().scene },
+    theatre: { icon: "🎭", feats: ["theatre"], body: () => theatreCard(), note: () => `${(N().plays || []).reduce((a, p) => a + p.ends.filter((e) => e.got).length, 0)}/${(N().plays || []).reduce((a, p) => a + p.ends.length, 0)}` },
+    deeds: { icon: "🪄", feats: ["routine", "startle"], body: () => deedsCard(), note: () => `${Object.values(N().deeds?.on || {}).filter(Boolean).length}/${Object.keys(N().deeds?.on || {}).length}` },
+    remind: { icon: "⏰", body: () => remindCard(), note: () => `${(N().reminders || []).length}`, dot: () => (N().reminders || []).some((r) => r.at - Date.now() < 3600000) },
     feed: { icon: "🍙", feats: ["selfCare"], body: () => feedCard(), note: () => `${T("bars").full}: ${Math.round(100 - (st.soul?.now?.hunger ?? st.hunger ?? 0))}`, dot: () => (st.soul?.now?.hunger ?? st.hunger ?? 0) > 75 },
     presents: { icon: "🎀", body: () => presentsCard(), note: () => T("coins")(st.soul?.now?.coins ?? st.coins ?? 0) },
-    play: { icon: "🎲", feats: ["wishes"], body: () => playCard() },
+    play: { icon: "🎲", feats: ["wishes"], body: () => playCard() + miniCard() },
     watch: { icon: "🎬", body: () => watchCard(), note: () => (st.watching ? T("tileLeft")(st.watching.left) : ""), dot: () => !!st.watching },
     story: { icon: "📖", feats: ["story", "secrets"], body: () => storyWindow(), note: () => `${J().story?.shown?.length || 0}/${J().story?.total || 0}` },
     dream: { icon: "🌠", feats: ["dream"], body: () => dreamCard(), note: () => (J().dream ? `${J().dream.part}%` : "") },
@@ -83,6 +88,9 @@ const SECTIONS = {
     ach: { icon: "🏅", feats: ["ach"], body: () => achCard(), note: () => `${(st.achievements || []).filter((a) => a.at).length}` },
     gifts: { icon: "🎁", feats: ["gifts", "letters"], body: () => giftsCard(), note: () => `${(st.gifts || []).length}` },
     memory: { icon: "🧠", feats: ["recall", "plans"], body: () => memoryCard(), note: () => `${(st.memories || []).length}` },
+    about: { icon: "📝", feats: ["aboutYou", "backoff", "firstWeek"], body: () => aboutCard(), note: () => `${Object.keys(N().about || {}).length}/${(N().aboutKeys || []).length}` },
+    cards: { icon: "🃏", feats: ["cards"], body: () => cardsCard(), note: () => `${(N().cards || []).filter((c) => c.n).length}/${(N().cards || []).length}` },
+    guests: { icon: "🚪", feats: ["guests", "favSong"], body: () => guestsCard(), note: () => esc(N().guest || ""), dot: () => !!N().guest },
     diary: { icon: "📔", feats: ["evening"], body: () => herDiaryCard() + chartCard() + diaryCard() },
     stats: { icon: "📊", body: () => statsCard() },
     album: { icon: "📷", body: () => albumCard() }

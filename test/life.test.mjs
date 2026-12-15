@@ -123,7 +123,7 @@ test("a tick plays a pastime of her pack through the plugin's command, and the d
   const day = new Date();
   const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
   // the rest of her life has had its turn already today: a hobby, a wish, a gift, the plan
-  Object.assign(soul, { at: Date.now(), energy: 10, boredom: 20, social: 60, joy: 60, next: 1, said: 0, cool: {}, packStates: null,
+  Object.assign(soul, { week1: 7, cardDay: today, at: Date.now(), energy: 10, boredom: 20, social: 60, joy: 60, next: 1, said: 0, cool: {}, packStates: null,
     morningDay: today, lateAt: Date.now(), activeSince: 0, hobby: { kind: "read", since: Date.now() }, wishAt: Date.now(), giftAt: Date.now(),
     planAskedDay: today, lastDay: today, firstDay: today, surpriseDay: today, choiceAt: Date.now(), findAt: Date.now(), musingAt: Date.now(), storySaid: 1, dayMood: { day: today, id: "brave", told: true }, habitDay: today, opinionAt: Date.now(), sceneAt: Date.now() });
   await soulTick({ fireTrigger: async (t, p) => fired.push([t, p]) });
