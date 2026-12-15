@@ -226,7 +226,7 @@ let lang = (() => {
   try { return localStorage.getItem("cl-lang") || (navigator.language || "ru").slice(0, 2); } catch { return "ru"; }
 })();
 if (!I18N[lang]) lang = "en";
-for (const l of ["ru", "en"]) Object.assign(I18N[l], JOURNEY_I18N[l], WINDOWS_I18N[l]);
+for (const l of ["ru", "en"]) Object.assign(I18N[l], JOURNEY_I18N[l], WINDOWS_I18N[l], SOULFUL_I18N[l], { tiles: { ...WINDOWS_I18N[l].tiles, ...SOULFUL_I18N[l].stiles } });
 const T = (k) => I18N[lang][k];
 
 let st = { soul: {}, commands: {}, pastimes: [], diary: [], characters: [] };

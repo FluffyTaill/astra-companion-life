@@ -51,10 +51,11 @@ function needsPanel() {
   if (st.wish && !dead) chips.push(`${T("wants")}: ${T("wishes")[st.wish] || esc(st.wish)}`);
   if (j.ill) chips.push(`${j.ill.icon} ${esc(j.ill.name)}. ${esc(j.ill.hint)}`);
   if (N.quiet) chips.push(`🤫 ${N.mic ? T("micNow") : T("quietNow")}`);
+  if (Z().song) chips.push(`🎵 ${T("playing")}: ${esc([Z().song.artist, Z().song.title].filter(Boolean).join(" – "))}`);
   if (named && (N.doingAgo ?? 999) < 120) chips.push(`${T("doingNow")}: ${T("names")[named.id]}`);
   return `<section class="needs">
     <div class="needs-head"><div class="face" aria-hidden="true">${T("faces")[mood]}</div>
-      <div style="flex:1;min-width:180px"><div class="mood">${T("moodNow")[mood]}</div><div class="muted">${esc(st.level?.name || "")} · ${T("together")(N.together || 1)} · ${T("coins")(N.coins ?? st.coins ?? 0)}</div></div>
+      <div style="flex:1;min-width:180px"><div class="mood">${T("moodNow")[mood]}</div><div class="muted">${esc(st.level?.name || "")} · ${T("together")(N.together || 1)}${Z().dayMood && !dead ? ` · ${Z().dayMood.icon} ${T("dayIs")(esc(Z().dayMood.name))}` : ""} · ${T("coins")(N.coins ?? st.coins ?? 0)}</div></div>
       <div class="row">${[["feed", "🍙"], ["play", "🎲"], ["talk", "💬"], ["watch", "🎬"]].map(([k, i]) => `<button class="btn" ${dead ? "disabled" : ""} onclick="${k === "talk" ? "talkNow()" : `openWindow('${k}')`}">${i} ${T("quick")[k]}</button>`).join("")}</div></div>
     ${S.on ? "" : `<div class="notice" style="margin:12px 0 0">${T("offNow")} <button class="btn primary" onclick="setSoul({on: true})">${T("turnOn")}</button></div>`}
     <div class="bars">${["full", "energy", "health", "joy", "social", "busy", "bond"].map(bar).join("")}</div>
@@ -64,36 +65,41 @@ function needsPanel() {
 // ── the sections: an icon, what is inside now (a short line), a dot when something waits ──
 const SECTIONS = {
   her: {
-    today: { icon: "✨", body: () => todayCard(), note: () => (J().choice ? T("tileAsks") : J().story?.ready ? T("tileChapter") : ""), dot: () => !!(J().choice || J().story?.ready) },
-    feed: { icon: "🍙", body: () => feedCard(), note: () => `${T("bars").full}: ${Math.round(100 - (st.soul?.now?.hunger ?? st.hunger ?? 0))}`, dot: () => (st.soul?.now?.hunger ?? st.hunger ?? 0) > 75 },
+    today: { icon: "✨", feats: ["surprises", "choices", "greetings"], body: () => todayCard(), note: () => (J().choice ? T("tileAsks") : J().story?.ready ? T("tileChapter") : ""), dot: () => !!(J().choice || J().story?.ready) },
+    items: { icon: "🫧", body: () => itemsCard() },
+    scenes: { icon: "🎪", feats: ["scenes"], body: () => scenesCard(), dot: () => !!Z().scene },
+    feed: { icon: "🍙", feats: ["selfCare"], body: () => feedCard(), note: () => `${T("bars").full}: ${Math.round(100 - (st.soul?.now?.hunger ?? st.hunger ?? 0))}`, dot: () => (st.soul?.now?.hunger ?? st.hunger ?? 0) > 75 },
     presents: { icon: "🎀", body: () => presentsCard(), note: () => T("coins")(st.soul?.now?.coins ?? st.coins ?? 0) },
-    play: { icon: "🎲", body: () => playCard() },
+    play: { icon: "🎲", feats: ["wishes"], body: () => playCard() },
     watch: { icon: "🎬", body: () => watchCard(), note: () => (st.watching ? T("tileLeft")(st.watching.left) : ""), dot: () => !!st.watching },
-    story: { icon: "📖", body: () => storyWindow(), note: () => `${J().story?.shown?.length || 0}/${J().story?.total || 0}` },
-    dream: { icon: "🌠", body: () => dreamCard(), note: () => (J().dream ? `${J().dream.part}%` : "") },
-    shelf: { icon: "🗝️", body: () => shelfCard(), note: () => `${(J().finds || []).filter((f) => f.name).length}/${(J().finds || []).length}` }
+    story: { icon: "📖", feats: ["story", "secrets"], body: () => storyWindow(), note: () => `${J().story?.shown?.length || 0}/${J().story?.total || 0}` },
+    dream: { icon: "🌠", feats: ["dream"], body: () => dreamCard(), note: () => (J().dream ? `${J().dream.part}%` : "") },
+    shelf: { icon: "🗝️", feats: ["finds"], body: () => shelfCard(), note: () => `${(J().finds || []).filter((f) => f.name).length}/${(J().finds || []).length}` }
   },
   us: {
-    bond: { icon: "💞", body: () => bondCard(), note: () => esc(st.level?.name || "") },
-    ach: { icon: "🏅", body: () => achCard(), note: () => `${(st.achievements || []).filter((a) => a.at).length}` },
-    gifts: { icon: "🎁", body: () => giftsCard(), note: () => `${(st.gifts || []).length}` },
-    memory: { icon: "🧠", body: () => memoryCard(), note: () => `${(st.memories || []).length}` },
-    diary: { icon: "📔", body: () => chartCard() + diaryCard() },
+    bond: { icon: "💞", feats: ["affection", "sulk"], body: () => bondCard(), note: () => esc(st.level?.name || "") },
+    opinions: { icon: "🤔", feats: ["opinions", "media"], body: () => opinionsCard(), note: () => (Z().opinion ? T("tileAsks") : ""), dot: () => !!Z().opinion },
+    habits: { icon: "🫖", feats: ["habits", "hobby"], body: () => habitsCard(), note: () => `${(Z().habits || []).length}` },
+    ach: { icon: "🏅", feats: ["ach"], body: () => achCard(), note: () => `${(st.achievements || []).filter((a) => a.at).length}` },
+    gifts: { icon: "🎁", feats: ["gifts", "letters"], body: () => giftsCard(), note: () => `${(st.gifts || []).length}` },
+    memory: { icon: "🧠", feats: ["recall", "plans"], body: () => memoryCard(), note: () => `${(st.memories || []).length}` },
+    diary: { icon: "📔", feats: ["evening"], body: () => herDiaryCard() + chartCard() + diaryCard() },
     stats: { icon: "📊", body: () => statsCard() },
     album: { icon: "📷", body: () => albumCard() }
   },
   set: {
+    features: { icon: "🎚️", body: () => featuresCard(), note: () => `${Object.values(Z().feats || {}).filter(Boolean).length}/${Object.keys(Z().feats || {}).length}` },
     talk: { icon: "💬", body: () => talkCard(), note: () => T("talkPaces")[st.soul?.talkFirst || "off"].split(",")[0] },
     eyes: { icon: "👀", body: () => eyesCard(), note: () => onOff(st.soul?.eyes) },
     fan: { icon: "📣", body: () => fanCard(), note: () => onOff(st.soul?.fan) },
     words: { icon: "✍️", body: () => wordsCard(), note: () => `${(st.soul?.rules || []).length}` },
     phrases: { icon: "🗨️", body: () => customCard() },
-    character: { icon: "🎭", body: () => characterCard(), note: () => T("chars")[st.soul?.character] || "" },
-    persona: { icon: "💗", body: () => personaCard() },
-    when: { icon: "🔔", body: () => lifeCard() + rulesCard() },
-    notice: { icon: "🌦️", body: () => moreCard() },
-    day: { icon: "🗓️", body: () => dayCard() },
-    care: { icon: "💊", body: () => careCard(), dot: () => !!J().ill },
+    character: { icon: "🎭", feats: ["dayMood", "musings", "patStage", "gestures"], body: () => characterCard() + youCard(), note: () => T("chars")[st.soul?.character] || "" },
+    persona: { icon: "💗", body: () => syncCard() + personaCard(), note: () => (Z().sync?.same ? "✓ Astra" : "") },
+    when: { icon: "🔔", feats: ["focus", "sleep", "late", "bedtime"], body: () => lifeCard() + rulesCard() },
+    notice: { icon: "🌦️", feats: ["media", "typing", "breaks", "pc"], body: () => moreCard() },
+    day: { icon: "🗓️", feats: ["dayPlan", "evening"], body: () => dayCard() },
+    care: { icon: "💊", feats: ["ills", "selfCare"], body: () => careCard(), dot: () => !!J().ill },
     moves: { icon: "💃", body: () => pastimesCard() + starterCard() },
     backup: { icon: "💾", body: () => backupCard() },
     share: { icon: "📤", body: () => shareCard() },
@@ -113,7 +119,7 @@ function windowHtml() {
   if (!win) return "";
   return `<div class="win-bg" onmousedown="event.target === this && closeWindow()"><div class="win" role="dialog" aria-modal="true" aria-label="${esc(T("tiles")[win])}" tabindex="-1">
     <div class="win-head"><span>${sectionOf(win).icon} ${T("tiles")[win]}</span><button class="btn" onclick="closeWindow()" aria-label="${T("wClose")}">✕</button></div>
-    <div class="win-body" id="winBody">${sectionOf(win).body()}</div></div></div>`;
+    <div class="win-body" id="winBody">${sectionOf(win).body()}${featFoot(sectionOf(win).feats)}</div></div></div>`;
 }
 function openWindow(id) {
   win = id;
@@ -132,7 +138,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeWindow();
   // the tab key stays inside the window
   if (e.key === "Tab") {
-    const f = [...document.querySelectorAll(".win button:not(:disabled), .win input, .win select, .win textarea, .win a[href]")];
+    const f = [...document.querySelectorAll(".win button:not(:disabled), .win input, .win select, .win textarea, .win a[href], .win [tabindex='0']")];
     const at = f.indexOf(document.activeElement), to = e.shiftKey ? (at <= 0 ? f.length - 1 : -1) : at === f.length - 1 || at < 0 ? 0 : -1;
     if (to >= 0 && f[to]) {
       e.preventDefault();
@@ -222,9 +228,8 @@ function eyesCard() {
   return `<div class="card"><div style="margin-bottom:12px">${T("eyesHint")}</div>
     <div class="opt"><div class="switch ${S.eyes ? "on" : ""}" onclick="setSoul({eyes: ${!S.eyes}})"></div>${T("eyesOn")}</div>
     <div class="muted" style="margin:10px 0">🔒 ${T("eyesPrivate")}</div>
-    <div class="${E.why ? "notice" : "ok"}">${E.why === "key" ? T("eyesKey")(esc(E.name)) : E.why ? T("eyesWhy")[E.why] : T("eyesReady")(esc(E.name))}</div>
     <div class="row"><button class="btn primary" ${looking ? "disabled" : ""} onclick="lookNow()">${looking ? T("eyesWait") : T("eyesTry")}</button></div>
-    ${E.seen?.text ? `<div class="jc-line" style="margin-top:12px"><span class="muted">${T("eyesSaw")}:</span> ${esc(E.seen.text)}</div>` : ""}${E.error ? `<div class="muted" style="margin-top:8px">${esc(E.error)}</div>` : ""}</div>`;
+    ${E.seen?.text ? `<div class="jc-line" style="margin-top:12px"><span class="muted">${T("eyesSaw")}:</span> ${esc(E.seen.text)}</div>` : ""}${E.error ? `<div class="muted" style="margin-top:8px">${esc(E.error)}</div>` : ""}</div>${eyesChoice()}`;
 }
 async function lookNow() {
   looking = true;

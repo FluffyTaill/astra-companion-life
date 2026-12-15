@@ -227,7 +227,7 @@ test("your own words in her life: said at the moment, instead of her greeting; t
 });
 
 test("a day with her: the surprise once, a question, the dream fills and comes true; vacation holds everything still", async () => {
-  set({ quiet: { on: false }, rules: [], deathMode: "soft" });
+  set({ quiet: { on: false }, rules: [], deathMode: "soft", feats: { dayMood: false, habits: false, opinions: false, scenes: false } });
   const now = Date.now(), day = "2026-12-10";
   Object.assign(soul, { life: "alive", ill: null, hunger: 20, surpriseDay: "", meetAt: 0, findAt: now, said: 0, queue: [], events: [], later: [], choice: null, choiceAt: 0, did: {}, dream: { id: "sea", got: JN.DREAM_NEED - 1, done: false }, dreams: [], coins: 0, sulk: false });
   const e = { now, hour: 14, day, here: true, free: true, have: new Set(), play: async () => {}, today: { work: 0, games: 0 }, min: 1, pats: 1, music: false };

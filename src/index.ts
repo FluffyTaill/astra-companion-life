@@ -25,7 +25,10 @@ import { alive, isSpirit, healthTick, comaTick, rescue, die, spiritStep, COMA_HO
   selfCare, neglectDay, nextSurprise, FINDS, rollFind, addFind, DREAMS, DREAM_NEED, dreamGain, STORY, chapterReady, CHOICES, nextChoice, choose, SECRETS, SPIRIT_TALES,
   FAREWELL, HIDEOUTS, moments, findEvent, addEvent, dueEvent, herBirthday, MILESTONES, daysTogether, PERKS, inLang } from "./journey";
 import { freshLine, rememberLine, gestureFor, patStage, topicsOf, pickTopic, talkPrompt, TALK_PACE, addThread, openThreads, notePlayed, lastGame, didText } from "./talk";
-import { eyesConfig, frontWindow, askEyes, eyesPrompt } from "./eyes";
+import { eyesConfig, frontWindow, askEyes, eyesPrompt, findLocal, pullModel, PROVIDERS, PRIVATE_TITLE } from "./eyes";
+import { watchMedia } from "./media";
+import { toShe } from "./gender";
+import { FEATURES, FEATURE_IDS, featOn, DAY_MOODS, rollDayMood, HABITS, HABIT_DAYS, growHabit, habitNow, OPINIONS, twoWeeks, nextOpinion, diaryEntry, ITEMS, useItem, SCENES, nextScene, noteSong, topArtist } from "./soulful";
 import { FAN_GAMES, steamLibraries, setFan, csEvents, dotaEvents, chooseCheer, CHEER_MOVES, listenFan } from "./fan";
 import { MUSINGS, RULE_EVENTS, cleanRule, cleanRules, pickRule, fillWords } from "./words";
 import { BOND_DAY, gainBondOn, FOOD_SHOP, PRESENTS, canBuy, sick, rps, guess, weekLetter, foldDay, statsFor } from "./more";
@@ -71,7 +74,9 @@ var SOUL_DEFAULTS = { on: true, talk: true, pace: 1, character: "cheerful", name
   // chosen yet) / "off" / "soft" (a spirit you can call back) / "hard"; vacation: nothing fades; lifeMemory: plans of
   // yours noticed in your messages to Astra (here only); rules: your own words and when (words.ts); herBirthday: "MM-DD"
   sharedSoul: true, deathMode: "", vacation: false, lifeMemory: false, rules: null, herBirthday: "",
-  care: true, goalHours: 0, chatTone: false, talkFirst: "off", eyes: false, fan: false, fanToken: "", props: false, sky: true, birthday: "", dndUntil: 0, plan: "", planDay: "" };
+  care: true, goalHours: 0, chatTone: false, talkFirst: "off", eyes: false, fan: false, fanToken: "",
+  // feats: functions switched off ({ id: false }, soulful.ts); eyesAi: the AI that looks at the screen, chosen on the page; userIs: "" / "he" / "she"
+  feats: {}, eyesAi: null, userIs: "", props: false, sky: true, birthday: "", dndUntil: 0, plan: "", planDay: "" };
 
 function loadDb() {
   let s = {};
@@ -199,6 +204,8 @@ var soul = { energy: 80, boredom: 20, social: 60, joy: 60, bond: 10, at: 0, next
   hobby: null, hobbyDay: "", aiBlocked: "",
   // talk.ts: the last lines said, her openings and what they were about, what your messages left open, games seen
   recent: [], openings: [], topics: [], talkAt: 0, talkDay: null, threads: [], playedGames: {}, patAts: [], patSaid: 0, sleepFrom: 0, slept: 0, didAway: [], watching: null, seen: null, eyesError: "",
+  // soulful.ts
+  dayMood: null, habits: {}, habitDay: "", opinion: null, opinionAt: 0, opinions: {}, herDiary: [], lastChoice: null, itemAt: {}, sceneSeen: [], sceneAt: 0, scene: null, song: "", artists: {},
   bondDay: null, coins: 0, coinMin: 0, health: 100, things: [], memories: [], months: {}, letterAt: 0, albumList: [], recallAt: 0, sickSaid: 0,
   // journey.ts: alive / fainted / a spirit, illness, what she has in store; surprises, choices, the shelf, the dream, her story
   life: "alive", lifeAt: 0, coma: null, spirit: null, returns: 0, past: [], ill: null, illAt: 0, sweets: [], pantry: { food: 2, med: 1 }, bites: null, lonelyDays: 0,
@@ -209,7 +216,7 @@ var SOUL_START = JSON.parse(JSON.stringify(soul));
 var KEEP = ["energy", "boredom", "social", "joy", "bond", "at", "day", "snacks", "cool", "said", "activeSince", "breakAt",
   "diary", "firstDay", "lastHere", "morningDay", "diaryDay", "lateAt", "questionAt", "playAt", "affectionAt",
   "hunger", "restless", "totals", "arrivals", "bedtimes", "appSeen", "gifts", "giftAt", "ach", "level", "goalSaid", "plan", "planDay", "planAskedDay",
-  "planCheckDay", "careAt", "hobby", "hobbyDay", "wishAt", "recent", "openings", "topics", "talkAt", "talkDay", "threads", "playedGames", "lastDay", "lastActive", "greetDay", "cleanupDay", "bedSaid", "weatherSaid", "backupDay", "bondDay", "coins", "coinMin", "health", "things", "memories", "months",
+  "planCheckDay", "careAt", "hobby", "hobbyDay", "wishAt", "recent", "openings", "topics", "talkAt", "talkDay", "threads", "playedGames", "dayMood", "habits", "habitDay", "opinion", "opinionAt", "opinions", "herDiary", "lastChoice", "itemAt", "sceneSeen", "sceneAt", "artists", "lastDay", "lastActive", "greetDay", "cleanupDay", "bedSaid", "weatherSaid", "backupDay", "bondDay", "coins", "coinMin", "health", "things", "memories", "months",
   "letterAt", "albumList", "recallAt", "sickSaid",
   "life", "lifeAt", "coma", "spirit", "returns", "past", "ill", "illAt", "sweets", "pantry", "bites", "lonelyDays", "surprises", "surpriseDay", "surpSeen",
   "finds", "findAt", "dream", "dreams", "story", "storySaid", "choice", "choiceAt", "did", "later", "events", "secrets", "secretAt", "tales", "ruleLast", "absentPaid"];
@@ -542,12 +549,12 @@ function quietNow(s, hour = new Date().getHours()) {
 function lineFor(s, key, vars = {}) {
   const raw = freshLine(() => phraseFor(langOf(s), key, s.character, { name: callName(s.persona, moodOf(soul), s.name), ...vars }, Math.random, s.custom?.[key]), soul.recent || []);
   soul.recent = rememberLine(soul.recent, raw);
-  return raw;
+  return forYou(s, raw);
 }
 // what she does while saying it, when her hands are free
 async function moveFor(ctx, text, key = "") {
   const names = gestureFor(text, key);
-  if (!names || dozing.on || soul.holding || soul.game || soul.sulk || Date.now() - soul.doingAt < 6000 || !standing()) return;
+  if (!names || !featOn(loadDb().soul, "gestures") || dozing.on || soul.holding || soul.game || soul.sulk || Date.now() - soul.doingAt < 6000 || !standing()) return;
   const st = stateFor({ names }, packStates());
   if (!st) return;
   Object.assign(soul, { doing: st, doingAt: Date.now() });
@@ -561,7 +568,8 @@ async function say(ctx, db, key, { force = false, vars = {} } = {}) {
   // how strongly she answers this kind of thing: not at all, as usual, or more often
   const r = pers.reactions?.[reactionGroup(key)] ?? 1;
   if (r === 0 && key !== "sulkMakeup") return false;
-  if (!force && (now - soul.said < 15 * 60000 / pers.talk / r || Math.random() > 0.45 * pers.talk * r)) return false;
+  const talk = pers.talk * (featOn(s, "dayMood") ? moodToday()?.talk ?? 1 : 1);
+  if (!force && (now - soul.said < 15 * 60000 / talk / r || Math.random() > 0.45 * talk * r)) return false;
   const mood = moodOf(soul);
   const text = styleText(lineFor(s, key, vars), s.persona, mood);
   if (!text) return false;
@@ -766,29 +774,30 @@ function chatMessagesSince() {
 
 // ── she begins a talk herself (talk.ts), and looks at the screen when she may (eyes.ts) ──
 var config = {}; // the plugin's own settings in Astra: which AI looks at the screen, and its key
-var eyesOf = () => eyesConfig((k, d) => config[k] ?? d);
+var eyesOf = (s = loadDb().soul) => eyesConfig((k, d) => config[k] ?? d, s.eyesAi);
 // who she is, in words, for an AI that speaks for her
 function whoText(s) {
   const card = characterCard(s.persona || cleanPersona({}, s.character), { name: s.name, lang: langOf(s) === "ru" ? "ru" : "en", character: s.character }).data || {};
   return [card.name, card.description, card.personality].filter(Boolean).join("\n").slice(0, 1800);
 }
 async function lookNow(db, watching = "") {
-  const s = db.soul, c = eyesOf();
+  const s = db.soul, c = eyesOf(s);
   if (!s.eyes) return { why: "off" };
   if (c.why) return { why: c.why };
-  const w = await frontWindow();
+  const w = await frontWindow({ text: c.api === "text", side: c.local ? 960 : 1280 });
   if (w.private) return { why: "private" };
   if (!w.base64) return { why: "nothing" };
   const a = await askEyes(c, w.base64, eyesPrompt({ lang: langOf(s), who: whoText(s), watching, recent: soul.openings || [] }));
   if (a.skip || !a.seen) return { why: "nothing" };
-  soul.seen = { at: Date.now(), text: a.seen };
+  if (c.api === "text") a.seen = langOf(s) === "ru" ? `окно «${w.title.slice(0, 120)}», на нём текст: ${a.seen}` : `the window “${w.title.slice(0, 120)}”, the text on it: ${a.seen}`;
+  soul.seen = { at: Date.now(), text: a.seen.slice(0, 300) };
   return a;
 }
 function noteOpening(text, topic = "") {
   soul.openings = [...(soul.openings || []), text.slice(0, 160)].slice(-8);
   if (topic) soul.topics = [...(soul.topics || []), topic].slice(-14);
 }
-var talking = 0;
+var talking = 0, eyesFound = null, pulling = null;
 async function talkNow(ctx, db) {
   const s = db.soul, now = Date.now(), lang = langOf(s), day = dayKey();
   if (typeof ctx.sendChatMessage !== "function") return { ok: false, why: "no-chat" };
@@ -801,12 +810,13 @@ async function talkNow(ctx, db) {
     const topic = pickTopic(topicsOf({
       lang, day, seen, threads: s.lifeMemory ? openThreads(soul, now) : [], events: (soul.events || []).filter((x) => !x.asked && x.day > day), memories: soul.memories, game: lastGame(soul),
       app: appKindOf(activity.proc) ? activity.proc : "", appMin: Math.round((now - (soul.app?.since || now)) / 60000), workMin: diaryToday().work, lateYesterday: y?.late || 0,
+      media: featOn(s, "media") && media.now?.playing ? media.now : null, artist: topArtist(soul), knows: Object.entries(soul.opinions || {}).filter(([, y]) => y).map(([id]) => (OPINIONS.find((o) => o.id === id)?.[lang] || [])[2]).filter(Boolean),
       weather: s.weather ? soul.weather?.kind : "", temp: Math.round(soul.weather?.temp ?? 0), hobby: soul.hobby ? HOBBIES[soul.hobby.kind]?.[lang] : "", find: f ? (f[lang] || f.en)[0] : "",
       dream: soul.dream ? (DREAMS[soul.dream.id][lang] || DREAMS[soul.dream.id].en)[0] : "", story: !!s.persona?.story
     }), soul.topics);
     if (!topic) return { ok: false, why: "nothing" };
     const mood = moodOf(soul);
-    const note = talkPrompt({ lang, who: whoText(s), name: callName(s.persona, mood, s.name), mood, hour: new Date().getHours(), topic, recent: soul.openings, ask: s.questions });
+    const note = talkPrompt({ lang, who: whoText(s), name: callName(s.persona, mood, s.name), mood, hour: new Date().getHours(), topic, recent: soul.openings, ask: s.questions, she: s.userIs === "she", today: featOn(s, "dayMood") ? moodToday()?.[lang === "ru" ? "ru" : "en"][0] : "" });
     let text = "";
     // an empty conversation is the plugin's own thread: your answer there goes on from her words
     for await (const c of ctx.sendChatMessage(note, { conversationId: "", voiceEnabled: !!s.talk })) {
@@ -834,7 +844,7 @@ async function talkNow(ctx, db) {
 // the moment for it: you are here and free to listen, and it has been long enough
 function talkTime(s, now) {
   const p = TALK_PACE[s.talkFirst];
-  if (!p || !s.talk || quietNow(s) || activity.mic || activity.idleSec > 120 || now - (soul.typedAt || 0) < 20000 || now - soul.said < 5 * 60000) return false;
+  if (!p || !s.talk || focused(s) || quietNow(s) || activity.mic || activity.idleSec > 120 || now - (soul.typedAt || 0) < 20000 || now - soul.said < 5 * 60000) return false;
   const day = dayKey();
   if (soul.talkDay?.day !== day) soul.talkDay = { day, n: 0 };
   if (soul.talkDay.n >= p.day || now - (soul.talkAt || 0) < p.min * 60000) return false;
@@ -846,7 +856,7 @@ function talkTime(s, now) {
 
 // ── watching something together: she sits still and says a word now and then ──
 function startWatching(title, min = 180) {
-  soul.watching = { title: String(title || "").trim().slice(0, 80), until: Date.now() + Math.max(5, Math.min(300, Number(min) || 180)) * 60000, next: Date.now() + 3 * 60000 };
+  soul.watching = { title: String(title || (media.now?.playing && media.now.title) || "").trim().slice(0, 80), until: Date.now() + Math.max(5, Math.min(300, Number(min) || 180)) * 60000, next: Date.now() + 3 * 60000 };
 }
 async function endWatching(ctx, db) {
   const w = soul.watching;
@@ -975,6 +985,173 @@ function startSys() {
 }
 
 // ── her extra life, every tick; true when she did or said something ──
+// ── who she is today: a mood for the day, habits, her thoughts of you, scenes, things (soulful.ts) ──
+var moodToday = () => DAY_MOODS[soul.dayMood?.id] || null;
+// you are deep in something: she keeps what can wait to herself
+var focused = (s) => featOn(s, "focus") && soul.typing > 900;
+// what plays in a player or a browser, while the function is on
+var media = { now: null, stop: null };
+function applyMedia(s) {
+  const on = featOn(s, "media") && !guard.test;
+  if (on && !media.stop) media.stop = watchMedia((m) => (media.now = PRIVATE_TITLE.test(m.title) ? null : m));
+  else if (!on && media.stop) {
+    media.stop();
+    media = { now: null, stop: null };
+  }
+}
+// words about you in your own gender, when it is set: the books are written to a "he"
+function forYou(s, text) {
+  return s.userIs === "she" ? toShe(text) : text;
+}
+async function soulfulTick(ctx, db, e) {
+  const s = db.soul, { now, hour, day, here, free, have, play, today, mood } = e, lang = langOf(s);
+  if (!here || !free || soul.sulk) return false;
+  const go = async (names) => {
+    const st = stateFor({ names }, have);
+    if (st) await play(st);
+  };
+  // her mood for today, told once
+  if (featOn(s, "dayMood") && soul.dayMood && !soul.dayMood.told && now - (soul.meetAt || 0) > 25000 && now - soul.said > 15000) {
+    soul.dayMood.told = true;
+    await speak(ctx, db, moodToday()?.[lang === "ru" ? "ru" : "en"][1]);
+    return true;
+  }
+  // a habit whose moment is now; a new one when enough days have gone by
+  if (featOn(s, "habits")) {
+    if (soul.habitDay !== day && now - soul.said > 5 * 60000) {
+      soul.habitDay = day;
+      const id = growHabit(soul, daysTogether(soul, now));
+      if (id) {
+        await say(ctx, db, "habitNew", { force: true, vars: { habit: (HABITS[id][lang] || HABITS[id].en)[0].toLowerCase() } });
+        return true;
+      }
+    }
+    const id = now - soul.said > 3 * 60000 && !quietNow(s) ? habitNow(soul, { hour, weekday: new Date(now).getDay(), weather: soul.weather?.kind || "", day, pats: today.pats, music: e.music, minutesHere: soul.activeSince ? (now - soul.activeSince) / 60000 : 0 }) : "";
+    if (id) {
+      await go(HABITS[id].move);
+      await speak(ctx, db, (HABITS[id][lang] || HABITS[id].en)[1]);
+      return true;
+    }
+  }
+  // a song just begun
+  if (featOn(s, "media") && media.now?.playing && noteSong(soul, media.now, day) && Math.random() < 0.3 && now - soul.said > 10 * 60000) {
+    const again = (soul.artists[media.now.artist]?.n || 0) >= 5;
+    if (await say(ctx, db, again ? "songAgain" : "songNew", { force: true, vars: { artist: media.now.artist, title: media.now.title } })) return true;
+  }
+  if (focused(s)) return false;
+  // a thought about you, with grounds: once in four days, you say whether it is so
+  if (featOn(s, "opinions") && !soul.opinion && now - (soul.opinionAt || 0) > 4 * 86400000 && now - soul.said > 20 * 60000) {
+    const o = nextOpinion(soul);
+    if (o) {
+      Object.assign(soul, { opinion: o.id, opinionAt: now });
+      await say(ctx, db, "opinion", { force: true });
+      return true;
+    }
+  }
+  // a little scene, every couple of days, when the mood is right
+  if (featOn(s, "scenes") && (mood === "happy" || mood === "bored") && now - (soul.sceneAt || 0) > 2 * 86400000 && now - soul.said > 15 * 60000 && !quietNow(s) && !activity.mic && Math.random() < 0.01) return startScene(ctx, db, nextScene(soul));
+  return false;
+}
+async function startScene(ctx, db, id) {
+  if (!SCENES[id] || soul.scene || soul.game || tooTired()) return false;
+  Object.assign(soul, { scene: { id, i: 0, next: 0 }, sceneAt: Date.now() });
+  await sceneTick(ctx, db, Date.now());
+  return true;
+}
+async function sceneTick(ctx, db, now) {
+  const c = soul.scene, B = SCENES[c.id][langOf(db.soul)] || SCENES[c.id].en, line = B[1][c.i];
+  if (now < c.next) return;
+  if (!line || GAMES.has(activity.proc)) {
+    soul.scene = null;
+    return;
+  }
+  // long enough for the line to be heard
+  Object.assign(c, { i: c.i + 1, next: now + 3500 + line[0].length * 75 });
+  const st = standing() ? stateFor({ names: line[1] }, packStates()) : "";
+  if (st) {
+    Object.assign(soul, { doing: st, doingAt: now });
+    await ctx.fireTrigger("anim_play", { state: st }).catch(() => {});
+  }
+  await speak(ctx, db, fillWords(line[0], { name: db.soul.name, temp: Math.round(soul.weather?.temp ?? 20) }));
+}
+// something from the page for her: a brush, a blanket, bubbles
+async function giveItem(ctx, id) {
+  const db = loadDb(), s = db.soul;
+  if (!soul.at) loadSoul();
+  if (!alive(soul)) return { ok: false, why: "spirit" };
+  const r = useItem(soul, id, soul.dayMood?.id, langOf(s), Date.now());
+  if (!r) return { ok: false, why: "unknown" };
+  if (r.ok) {
+    gainBondOn(soul, 0.06, dayKey(), "pat");
+    const st = stateFor({ names: r.move }, packStates());
+    if (st && standing()) {
+      Object.assign(soul, { doing: st, doingAt: Date.now() });
+      await ctx.fireTrigger("anim_play", { state: st }).catch(() => {});
+    }
+    saveSoul();
+  }
+  r.text = forYou(s, r.text);
+  await speak(ctx, db, r.text);
+  return { ok: r.ok, text: r.text };
+}
+// your answer to what she thinks of you
+async function answerOpinion(ctx, yes) {
+  const o = OPINIONS.find((x) => x.id === soul.opinion), db = loadDb(), lang = langOf(db.soul);
+  if (!o) return "";
+  soul.opinions = { ...(soul.opinions || {}), [o.id]: !!yes };
+  soul.opinion = null;
+  gainBondOn(soul, 0.2, dayKey(), "chat");
+  saveSoul();
+  const text = styleText(lineFor(db.soul, yes ? "opinionYes" : "opinionNo"), db.soul.persona, "calm");
+  await speak(ctx, db, text);
+  return text;
+}
+// the day that is over, in her own words
+function writeDiary(s, day) {
+  const d = soul.diary[day];
+  if (!d || (soul.herDiary || []).some((x) => x.day === day)) return;
+  const lang = langOf(s), f = (soul.finds || []).find((x) => x.day === day), find = f && FINDS.find((x) => x.id === f.id), B = find && (find[lang] || find.en);
+  const text = diaryEntry(d, { lang, mood: soul.dayMood?.day === day ? soul.dayMood.id : "", choice: soul.lastChoice?.day === day ? soul.lastChoice.text : "", find: B ? B[0].toLowerCase() : "",
+    story: !!soul.story?.at && dayKey(new Date(soul.story.at)) === day, returned: soul.returns > 0 && !!soul.lifeAt && dayKey(new Date(soul.lifeAt)) === day, last: soul.herDiary?.[0]?.text || "" });
+  soul.herDiary = [{ day, text: forYou(s, text), mood: soul.dayMood?.day === day ? soul.dayMood.id : "" }, ...(soul.herDiary || [])].slice(0, 120);
+}
+// her character against Astra's own: a plugin may not change the latter, so the page says when they
+// differ and puts the text on the clipboard for you to paste
+function astraSync(s) {
+  const mine = characterCard(s.persona || cleanPersona({}, s.character), { name: s.name, lang: langOf(s) === "ru" ? "ru" : "en", character: s.character }).data.system_prompt.trim(), theirs = astraPrompt().trim();
+  const flat = (t) => t.replace(/\s+/g, " ");
+  return { same: flat(mine) === flat(theirs), empty: !theirs, text: mine };
+}
+function toClipboard(text) {
+  return new Promise((resolve, reject) => {
+    const child = import_node_child_process.execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "[Console]::InputEncoding = [Text.Encoding]::UTF8; Set-Clipboard -Value ([Console]::In.ReadToEnd())"], { windowsHide: true, timeout: 15000 }, (e) => (e ? reject(e) : resolve(true)));
+    child.stdin.end(text, "utf8");
+  });
+}
+// a picture of a day, drawn by the page, put beside her backups
+var CARDS_DIR = import_node_path.join(DOCS, "cards");
+function saveCardImage(data, day) {
+  const m = /^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/.exec(String(data));
+  if (!m || m[2].length > 6e6) throw new Error("not a picture");
+  import_node_fs.mkdirSync(CARDS_DIR, { recursive: true });
+  const file = import_node_path.join(CARDS_DIR, `${String(day).replace(/[^\d-]/g, "") || dayKey()}.${m[1] === "png" ? "png" : "jpg"}`);
+  import_node_fs.writeFileSync(file, Buffer.from(m[2], "base64"));
+  return file;
+}
+function soulfulState(s, lang) {
+  const of = (x) => x[lang] || x.en, M = moodToday(), o = OPINIONS.find((x) => x.id === soul.opinion), now = Date.now();
+  return {
+    dayMood: M && featOn(s, "dayMood") ? { icon: M.icon, name: of(M)[0] } : null,
+    habits: Object.entries(soul.habits || {}).map(([id, h]) => ({ icon: HABITS[id]?.icon, name: HABITS[id] ? of(HABITS[id])[0] : id, since: h.since })), habitNext: HABIT_DAYS.find((d) => d > daysTogether(soul, now)) || null,
+    opinion: o ? { text: of(o)[0], why: of(o)[1](twoWeeks(soul.diary)) } : null, opinions: Object.entries(soul.opinions || {}).map(([id, yes]) => ({ yes, text: of(OPINIONS.find((x) => x.id === id) || OPINIONS[0])[0] })),
+    diary: (soul.herDiary || []).slice(0, 60).map((x) => ({ ...x, icon: DAY_MOODS[x.mood]?.icon || "" })),
+    items: Object.entries(ITEMS).map(([id, it]) => ({ id, icon: it.icon, name: of(it).name, wait: Math.max(0, Math.ceil((it.again * 60000 - (now - (soul.itemAt?.[id] || 0))) / 60000)) })),
+    scenes: Object.entries(SCENES).map(([id, x]) => ({ id, icon: x.icon, name: of(x)[0] })), scene: soul.scene?.id || "",
+    song: media.now?.playing ? media.now : null, artists: Object.entries(soul.artists || {}).sort((a, b) => b[1].n - a[1].n).slice(0, 5).map(([name, x]) => ({ name, n: x.n })),
+    features: FEATURES, feats: Object.fromEntries(FEATURE_IDS.map((id) => [id, featOn(s, id)])), sync: astraSync(s), cardsDir: CARDS_DIR
+  };
+}
+
 // ── what there is to come back for (journey.ts): surprises, choices, secrets, finds, the dream ──
 // her traits turned a little by what you chose
 function turnTraits(s, traits = {}) {
@@ -988,7 +1165,7 @@ async function speak(ctx, db, text, { quiet = false, games = false } = {}) {
   if (!text || !s.talk || activity.mic && s.calls || s.dndUntil > Date.now() || (activity.idleSec > 300 && !soul.watching && !games)) return false;
   if (!quiet && (quietNow(s) || (GAMES.has(activity.proc) && !games))) return false;
   soul.said = Date.now();
-  await ctx.fireTrigger("anim_say", { text }).catch(() => {});
+  await ctx.fireTrigger("anim_say", { text: forYou(s, text) }).catch(() => {});
   return true;
 }
 // a find put on the shelf, with a word about it
@@ -1006,7 +1183,7 @@ async function journeyTick(ctx, db, e) {
   const lang = langOf(s), level = friendship(soul.bond).index;
   if (!s.vacation) {
     // she looks after herself
-    const did = selfCare(soul, level, day);
+    const did = featOn(s, "selfCare") ? selfCare(soul, level, day) : "";
     if (did === "food" || did === "bite") queueSay("ateSelf", {}, 3000);
     if (did === "med") {
       cure(soul, 100);
@@ -1016,7 +1193,7 @@ async function journeyTick(ctx, db, e) {
   }
   // the dream you save for together
   const wasDone = soul.dream?.done;
-  dreamGain(soul, (here ? min : 0) + (e.pats || 0) * 5);
+  if (featOn(s, "dream")) dreamGain(soul, (here ? min : 0) + (e.pats || 0) * 5);
   if (soul.dream?.done && !wasDone) {
     const d = DREAMS[soul.dream.id];
     soul.dreams = [...(soul.dreams || []), { id: soul.dream.id, day }];
@@ -1030,9 +1207,11 @@ async function journeyTick(ctx, db, e) {
     return true;
   }
   if (!here || !free || soul.sulk) return false;
+  if (await soulfulTick(ctx, db, e)) return true;
+  if (focused(s)) return false;
 
   // a plan of yours she remembered: luck on the day, a question after it
-  if (hour >= 8) {
+  if (hour >= 8 && featOn(s, "plans")) {
     const ev = dueEvent(soul, day, hour);
     if (ev) {
       await say(ctx, db, ev.key, { force: true, vars: { what: ev.what } });
@@ -1040,22 +1219,22 @@ async function journeyTick(ctx, db, e) {
     }
   }
   // a minute and a half after you come, her surprise of the day
-  if (soul.surpriseDay !== day && now - (soul.meetAt || 0) > 90000 && !quietNow(s)) {
+  if (featOn(s, "surprises") && soul.surpriseDay !== day && now - (soul.meetAt || 0) > 90000 && !quietNow(s)) {
     soul.surpriseDay = day;
     const x = nextSurprise(soul);
     soul.surprises = [{ day, text: inLang(x, lang) }, ...(soul.surprises || [])].slice(0, 30);
     await speak(ctx, db, inLang(x, lang));
-    if (Math.random() < 0.4) putFind(rollFind(soul, findContext(e)), day, lang);
+    if (featOn(s, "finds") && Math.random() < 0.4) putFind(rollFind(soul, findContext(e)), day, lang);
     return true;
   }
   // something turns up on the shelf now and then
-  if (now - (soul.findAt || 0) > 4 * 3600000) {
+  if (featOn(s, "finds") && now - (soul.findAt || 0) > 4 * 3600000) {
     soul.findAt = now;
     if (Math.random() < 0.35 && putFind(rollFind(soul, findContext(e)), day, lang)) return true;
   }
   // what became of your choices
   const due = (soul.later || []).find((x) => x.at <= now);
-  if (due && now - soul.said > 10 * 60000) {
+  if (featOn(s, "choices") && due && now - soul.said > 10 * 60000) {
     soul.later = soul.later.filter((x) => x !== due);
     const c = CHOICES.find((x) => x.id === due.id);
     const text = c ? (c[lang] || c.en).later[due.n] : "";
@@ -1066,13 +1245,13 @@ async function journeyTick(ctx, db, e) {
     }
   }
   // her little question with two answers, about once a day; after three days she answers it herself
-  if (soul.choice && now - soul.choice.at > 3 * 86400000) {
+  if (featOn(s, "choices") && soul.choice && now - soul.choice.at > 3 * 86400000) {
     const r = choose(soul, soul.choice.id, Math.random() < 0.5 ? 0 : 1, now);
     if (r) turnTraits(s, r.traits);
     await say(ctx, db, "choiceSelf", { force: true });
     return true;
   }
-  if (!soul.choice && now - (soul.choiceAt || 0) > 20 * 3600000 && now - soul.said > 15 * 60000 && !quietNow(s)) {
+  if (featOn(s, "choices") && !soul.choice && now - (soul.choiceAt || 0) > 20 * 3600000 && now - soul.said > 15 * 60000 && !quietNow(s)) {
     const c = nextChoice(soul);
     soul.choiceAt = now;
     if (c) {
@@ -1083,14 +1262,14 @@ async function journeyTick(ctx, db, e) {
   }
   // a new chapter of her story: said once, then it waits on the page
   const ch = chapterReady(soul, now);
-  if (ch >= 0 && soul.storySaid !== ch + 1 && now - soul.said > 20 * 60000) {
+  if (featOn(s, "story") && ch >= 0 && soul.storySaid !== ch + 1 && now - soul.said > 20 * 60000) {
     soul.storySaid = ch + 1;
     await say(ctx, db, "storyReady", { force: true });
     return true;
   }
   // a secret, every few days, to a friend
   const next = SECRETS[soul.secrets || 0];
-  if (next && level >= next.level && now - (soul.secretAt || 0) > 4 * 86400000 && now - soul.said > 30 * 60000 && !quietNow(s)) {
+  if (featOn(s, "secrets") && next && level >= next.level && now - (soul.secretAt || 0) > 4 * 86400000 && now - soul.said > 30 * 60000 && !quietNow(s)) {
     soul.secretAt = now;
     soul.secrets = (soul.secrets || 0) + 1;
     const text = inLang(next, lang);
@@ -1268,7 +1447,7 @@ async function extrasTick(ctx, db, e) {
   }
   // a letter every week, into her box
   if (!soul.letterAt) soul.letterAt = now;
-  if (here && now - soul.letterAt > 7 * 86400000) {
+  if (featOn(s, "letters") && here && now - soul.letterAt > 7 * 86400000) {
     soul.letterAt = now;
     const week = Object.keys(soul.diary).sort().slice(-7).map((d) => ({ day: d, ...soul.diary[d] }));
     soul.gifts.unshift({ day, kind: "letter", text: weekLetter(week, { lang, name: s.name, her: s.persona?.herName || "", level: friendship(soul.bond, lang).name }) });
@@ -1277,7 +1456,7 @@ async function extrasTick(ctx, db, e) {
     albumShot(s, "letter");
   }
   // now and then, something you told her
-  if (here && soul.memories?.length && now - (soul.recallAt || 0) > 6 * 3600000 && Math.random() < 0.05) {
+  if (featOn(s, "recall") && here && soul.memories?.length && now - (soul.recallAt || 0) > 6 * 3600000 && Math.random() < 0.05) {
     soul.recallAt = now;
     queueSay("recall", { fact: pick(soul.memories).text }, 2000);
   }
@@ -1293,10 +1472,11 @@ async function extrasTick(ctx, db, e) {
     if (y && y.late > 30) T.lateNights++;
     if (soul.lastActive) soul.bedtimes[soul.lastDay] = lateHour(new Date(soul.lastActive));
     happened.add("newDay");
+    writeDiary(s, soul.lastDay);
     if (!s.vacation) {
       neglectDay(soul, y);
       const ill = rollIllness({ weather: soul.weather.kind, temp: soul.weather.temp, lateYesterday: y?.late || 0, energy: soul.energy });
-      if (ill) getsIll(ill, now);
+      if (featOn(s, "ills") && ill) getsIll(ill, now);
     }
   }
   soul.lastDay = day;
@@ -1323,6 +1503,7 @@ async function extrasTick(ctx, db, e) {
   for (const a of ACHIEVEMENTS) {
     if (soul.ach[a.id] || !a.need(tot)) continue;
     soul.ach[a.id] = day;
+    if (!featOn(s, "ach")) continue;
     queueSay("achievement", { title: a[lang] || a.en }, 3000);
     albumShot(s, a.id);
   }
@@ -1344,6 +1525,7 @@ async function extrasTick(ctx, db, e) {
   // sulking: lonely and unnoticed for 45 minutes while you are here
   const noticed = e.attention;
   if (noticed || !soul.noticedAt) soul.noticedAt = now;
+  if (soul.sulk && !featOn(s, "sulk")) soul.sulk = false;
   if (soul.sulk) {
     if (noticed) {
       soul.sulk = false;
@@ -1361,7 +1543,7 @@ async function extrasTick(ctx, db, e) {
     return true; // a sulking girl does nothing else
   }
   const pe = persOf(db.soul);
-  if (here && soul.social < 20 && (pe.reactions?.ignore ?? 1) > 0 && now - (soul.noticedAt || now) > (pe.sulkAfter || 45) * 60000 && free) {
+  if (featOn(s, "sulk") && here && soul.social < 20 && (pe.reactions?.ignore ?? 1) > 0 && now - (soul.noticedAt || now) > (pe.sulkAfter || 45) * 60000 && free) {
     Object.assign(soul, { sulk: true, sulkAt: now });
     const sad = stateFor({ names: ["fold_arms", "sad", "sigh"] }, have);
     if (sad) await play(sad);
@@ -1474,7 +1656,7 @@ async function extrasTick(ctx, db, e) {
   }
 
   // the sound and the battery
-  if (sys.seen) {
+  if (featOn(s, "pc") && sys.seen) {
     if (sys.mute && !soul.wasMuted && here) {
       soul.wasMuted = true;
       await say(ctx, db, "silence");
@@ -1520,7 +1702,7 @@ async function extrasTick(ctx, db, e) {
   const beds = Object.values(soul.bedtimes).slice(-7);
   const bed = beds.length >= 3 ? median(beds) : null;
   const nowH = lateHour(new Date(now));
-  if (bed && here && Math.abs(nowH - bed) < 0.34 && soul.bedSaid !== day) {
+  if (featOn(s, "bedtime") && bed && here && Math.abs(nowH - bed) < 0.34 && soul.bedSaid !== day) {
     soul.bedSaid = day;
     soul.energy = clamp(soul.energy - 10);
     const y = stateFor({ names: ["yawn", "sleepy"] }, have);
@@ -1530,7 +1712,7 @@ async function extrasTick(ctx, db, e) {
   }
 
   // the morning plan, and in the evening: did it work out?
-  if (here && hour >= 9 && hour < 12 && soul.planAskedDay !== day && s.questions) {
+  if (featOn(s, "dayPlan") && here && hour >= 9 && hour < 12 && soul.planAskedDay !== day && s.questions) {
     soul.planAskedDay = day;
     soul.planAsked = now;
     if (soul.planDay !== day) soul.plan = "";
@@ -1538,14 +1720,14 @@ async function extrasTick(ctx, db, e) {
     return true;
   }
   const plan = soul.planDay === day ? soul.plan : s.planDay === day ? s.plan : "";
-  if (plan && here && hour >= 19 && hour < 23 && soul.planCheckDay !== day) {
+  if (featOn(s, "dayPlan") && plan && here && hour >= 19 && hour < 23 && soul.planCheckDay !== day) {
     soul.planCheckDay = day;
     await say(ctx, db, "planCheck", { force: true, vars: { plan } });
     return true;
   }
 
   // a hobby for a few days
-  if (!soul.hobby || now - soul.hobby.since > minutes(2 * 1440, 3 * 1440)) {
+  if (featOn(s, "hobby") && !focused(s) && (!soul.hobby || now - soul.hobby.since > minutes(2 * 1440, 3 * 1440))) {
     const kinds = Object.keys(HOBBIES).filter((k) => k !== soul.hobby?.kind);
     soul.hobby = { kind: pick(kinds), since: now };
     if (here) {
@@ -1553,13 +1735,13 @@ async function extrasTick(ctx, db, e) {
       return true;
     }
   }
-  if (here && soul.hobbyDay !== day && Math.random() < 0.02) {
+  if (featOn(s, "hobby") && soul.hobby && here && soul.hobbyDay !== day && Math.random() < 0.02) {
     soul.hobbyDay = day;
     if (await say(ctx, db, `hobby_${soul.hobby.kind}`)) return true;
   }
 
   // a wish now and then
-  if (here && !soul.wish && mood !== "sleepy" && now - soul.wishAt > minutes(120, 200)) {
+  if (featOn(s, "wishes") && !focused(s) && here && !soul.wish && mood !== "sleepy" && now - soul.wishAt > minutes(120, 200)) {
     soul.wishAt = now;
     const kinds = ["pat", "talk", ...(s.play ? ["play"] : []), ...(e.music ? [] : ["music"]), ...(soul.hunger > 50 ? ["food", "food"] : [])];
     soul.wish = { kind: pick(kinds), until: now + 20 * 60000 };
@@ -1568,7 +1750,7 @@ async function extrasTick(ctx, db, e) {
   }
 
   // a gift every few days
-  if (here && now - soul.giftAt > minutes(2 * 1440, 4 * 1440)) {
+  if (featOn(s, "gifts") && !focused(s) && here && now - soul.giftAt > minutes(2 * 1440, 4 * 1440)) {
     soul.giftAt = now;
     const list = GIFTS[lang] || GIFTS.en;
     soul.gifts.unshift({ day, text: pick(list) });
@@ -1795,6 +1977,7 @@ async function answerChoice(ctx, n) {
   const r = soul.choice ? choose(soul, soul.choice.id, n, Date.now()) : null;
   if (!r) return "";
   turnTraits(db.soul, r.traits);
+  soul.lastChoice = { day: dayKey(), text: (r.c[langOf(db.soul)] || r.c.en).options[r.n] };
   gainBondOn(soul, 0.2, dayKey(), "chat");
   saveSoul();
   const reply = (r.c[langOf(db.soul)] || r.c.en).replies[r.n];
@@ -2110,6 +2293,11 @@ async function soulTick(ctx) {
   const min = Math.min(10, soul.at ? (now - soul.at) / 60000 : 0);
   soul.at = now;
   if (soul.day !== day) Object.assign(soul, { day, snacks: [] });
+  if (featOn(s, "dayMood") && soul.dayMood?.day !== day) {
+    const y = soul.diary[dayKey(new Date(now - 86400000))] || {};
+    soul.dayMood = { day, id: rollDayMood(soul.dayMood?.id, { late: y.late, pats: y.pats, traits: s.persona?.traits }), told: false };
+  }
+  applyMedia(s);
   const ev = soulEvents();
   const st = avatarState();
   const music = !!st.music && now - st.music < 75000;
@@ -2123,6 +2311,7 @@ async function soulTick(ctx) {
   if (music) today.music += min;
   // her hobby and her restlessness make some pastimes likelier; hunger opens a snack any time
   const boost = { ...(soul.hobby ? HOBBIES[soul.hobby.kind]?.pastimes : {}) };
+  if (featOn(s, "dayMood")) for (const [k, x] of Object.entries(moodToday()?.boost || {})) boost[k] = (boost[k] || 1) * x;
   if (soul.restless > 70) for (const k of ["spin", "peek", "stretch", "yay"]) boost[k] = (boost[k] || 1) * 2;
   const c = { hour, day, music, here, away, near: activity.over >= 10, asleep: dozing.on, snacks: soul.snacks, hungry: soul.hunger > 75, hunger: soul.hunger, boost, noFood: !!s.deathMode && s.deathMode !== "off",
     weather: soul.weather?.kind || "" };
@@ -2134,8 +2323,8 @@ async function soulTick(ctx) {
   if (activity.proc !== soul.procWas) happened.add("app");
   soul.procWas = activity.proc;
   // patted again and again: pleased, then shy, then enough for a minute
-  const stage = ev.pat && alive(soul) ? patStage(soul, ev.pat, now, s.persona?.traits?.patience) : "";
-  if (ev.pat && soul.patSaid !== 2) {
+  const stage = ev.pat && alive(soul) && featOn(s, "patStage") ? patStage(soul, ev.pat, now, s.persona?.traits?.patience) : "";
+  if (ev.pat && (soul.patSaid !== 2 || !featOn(s, "patStage"))) {
     Object.assign(soul, { joy: clamp(soul.joy + 15), social: clamp(soul.social + 20), boredom: clamp(soul.boredom - 20), bond: gainBondOn(soul, 0.1 * ev.pat, dayKey(), "pat") });
   }
   if (ev.pat) {
@@ -2195,8 +2384,8 @@ async function soulTick(ctx) {
       happened.add("back");
       if (first) happened.add("arrive");
       // your own words for the moment come instead of hers
-      if (!(await rulesTick(ctx, db, { now, hour, mood: moodOf(soul, hour) }))) await say(ctx, db, g.key, { force: true, vars: { days, ...g.vars } });
-      if (first && hour < 13) morningFollowUps(day, now);
+      if (!(await rulesTick(ctx, db, { now, hour, mood: moodOf(soul, hour) })) && featOn(s, "greetings")) await say(ctx, db, g.key, { force: true, vars: { days, ...g.vars } });
+      if (first && hour < 13 && featOn(s, "greetings")) morningFollowUps(day, now);
     }
     soul.lastHere = now;
   }
@@ -2208,6 +2397,9 @@ async function soulTick(ctx) {
   // ── watching together: no pastimes, a word about the film now and then ──
   if (soul.watching) return watchTick(ctx, db, now);
 
+  // ── a scene in progress ──
+  if (soul.scene) return sceneTick(ctx, db, now);
+
   // ── a little game in progress ──
   if (soul.game) return gameTick(ctx, db, have, now);
 
@@ -2218,7 +2410,7 @@ async function soulTick(ctx) {
     soul.typedAt = now;
   } else if (activity.idleSec > 8 && soul.typing && now - soul.typedAt > 8000) {
     // a pause after twenty minutes of typing: in two to five minutes, a word (once in forty minutes)
-    if (soul.typing > 1200 && activity.idleSec > 120 && activity.idleSec < 300 && now - soul.stuckAt > 40 * 60000 && free) {
+    if (featOn(s, "typing") && soul.typing > 1200 && activity.idleSec > 120 && activity.idleSec < 300 && now - soul.stuckAt > 40 * 60000 && free) {
       soul.stuckAt = now;
       soul.typing = 0;
       const t = stateFor({ names: ["think", "thinking"] }, have);
@@ -2228,7 +2420,7 @@ async function soulTick(ctx) {
     }
     if (activity.idleSec > 300) soul.typing = 0;
   }
-  if (soul.typing > 1800 && now - soul.typeSaid > 60 * 60000 && free) {
+  if (featOn(s, "typing") && soul.typing > 1800 && now - soul.typeSaid > 60 * 60000 && free) {
     soul.typeSaid = now;
     const p = stateFor({ names: ["texting", "phone_texting"] }, have);
     if (p) await play(p);
@@ -2281,7 +2473,7 @@ async function soulTick(ctx) {
   if (!free) return;
 
   // ── you have been gone for a while: she falls asleep, until you come ──
-  if (away && activity.idleSec > 1500) {
+  if (featOn(s, "sleep") && away && activity.idleSec > 1500) {
     const z = stateFor({ names: ["as_sleep", "nap", "doze"] }, have);
     if (z) {
       Object.assign(dozing, { on: true });
@@ -2308,7 +2500,7 @@ async function soulTick(ctx) {
   }
 
   // ── late at night at the computer: gentle, then firmer ──
-  if (here && hour < 5 && now - soul.lateAt > (hour >= 2 ? 30 : 50) * 60000) {
+  if (featOn(s, "late") && here && hour < 5 && now - soul.lateAt > (hour >= 2 ? 30 : 50) * 60000) {
     soul.lateAt = now;
     const y = stateFor({ names: ["yawn", "sleepy"] }, have);
     if (y) await play(y);
@@ -2319,7 +2511,7 @@ async function soulTick(ctx) {
   // ── an hour and a half without a break ──
   if (activity.idleSec > 300) soul.activeSince = 0;
   else if (!soul.activeSince) soul.activeSince = now;
-  if (soul.activeSince && now - soul.activeSince > 90 * 60000 && now - soul.breakAt > 90 * 60000) {
+  if (featOn(s, "breaks") && soul.activeSince && now - soul.activeSince > 90 * 60000 && now - soul.breakAt > 90 * 60000) {
     soul.breakAt = now;
     happened.add("work90");
     const t = stateFor({ names: ["stretch", "stretching"] }, have);
@@ -2329,7 +2521,7 @@ async function soulTick(ctx) {
   }
 
   // ── the evening: the day in her diary, once ──
-  if (here && hour >= 21 && hour < 24 && soul.diaryDay !== day && today.work > 60) {
+  if (featOn(s, "evening") && here && hour >= 21 && hour < 24 && soul.diaryDay !== day && today.work > 60) {
     soul.diaryDay = day;
     const ru = ctxLang === "ru";
     await say(ctx, db, "diary", { force: true, vars: { work: spanText(today.work, ru), pats: today.pats, naps: today.naps, music: spanText(today.music, ru), games: today.games } });
@@ -2348,7 +2540,7 @@ async function soulTick(ctx) {
     if (await startGame(ctx, db, Math.random() < 0.5 ? "hide" : "catch", have, now)) return;
   }
   // a thought aloud, for the mood
-  if (here && now - (soul.musingAt || 0) > 40 * 60000 && Math.random() < 0.4 * (pers.talk || 1)) {
+  if (featOn(s, "musings") && !focused(s) && here && now - (soul.musingAt || 0) > 40 * 60000 && Math.random() < 0.4 * (pers.talk || 1)) {
     soul.musingAt = now;
     if (await say(ctx, db, `musing${mood[0].toUpperCase()}${mood.slice(1)}`, { force: now - soul.said > 20 * 60000 })) return;
   }
@@ -2359,7 +2551,7 @@ async function soulTick(ctx) {
     await say(ctx, db, "question", { force: true });
     return;
   }
-  if (here && soul.bond >= 45 && now - soul.affectionAt > 3 * 3600000 && Math.random() < 0.3) {
+  if (featOn(s, "affection") && here && soul.bond >= 45 && now - soul.affectionAt > 3 * 3600000 && Math.random() < 0.3) {
     soul.affectionAt = now;
     const h = stateFor({ names: ["as_lively_heart", "heart", "shy"] }, have);
     if (h) await play(h);
@@ -2582,7 +2774,7 @@ function getState(ctx) {
   const have = packStates();
   const lang = langOf(db.soul);
   const lv = friendship(soul.bond, lang);
-  return { soul: { ...db.soul, now: soulNow() }, journey: journeyState(db.soul, lang), ruleEvents: RULE_EVENTS, commands: commandsStatus(ctx), character: activeCharacter(), ownPack: !!basePackFile(),
+  return { soul: { ...db.soul, now: soulNow() }, journey: journeyState(db.soul, lang), soulful: soulfulState(db.soul, lang), ruleEvents: RULE_EVENTS, commands: commandsStatus(ctx), character: activeCharacter(), ownPack: !!basePackFile(),
     characters: CHARACTERS, langs: LANGS, diary: diaryList(db),
     pastimes: PASTIMES.map((p) => ({ id: p.id, state: stateFor(p, have) })),
     level: { ...lv, next: LEVELS[lv.index + 1]?.min ?? null, levels: LEVELS.map((l) => l[lang] || l.en) },
@@ -2591,7 +2783,7 @@ function getState(ctx) {
     hobby: soul.hobby ? HOBBIES[soul.hobby.kind]?.[lang] || soul.hobby.kind : "", wish: soul.wish?.kind || "", sulk: soul.sulk,
     pomo: soul.pomo, weather: soul.weather, sys, plan: soul.planDay === dayKey() ? soul.plan : "", aiBlocked: soul.aiBlocked,
     canAi: typeof ctx?.sendChatMessage === "function", openings: (soul.openings || []).slice(-5).reverse(), watching: soul.watching ? { title: soul.watching.title, left: Math.max(0, Math.round((soul.watching.until - Date.now()) / 60000)) } : null,
-    eyes: { name: eyesOf().name, why: eyesOf().why, seen: soul.seen, error: soul.eyesError }, fan: { games: fan.games, on: !!fan.server?.listening }, packPending: lifePack.pending,
+    eyes: { ...(({ id, name, why, local, models }) => ({ id, name, why, local, model: models[0] }))(eyesOf(db.soul)), chosen: db.soul.eyesAi, clouds: Object.entries(PROVIDERS).filter(([id, p]) => !p.local && id !== "custom").map(([id, p]) => ({ id, name: p.name, model: p.model })), found: eyesFound, pull: pulling, seen: soul.seen, error: soul.eyesError }, fan: { games: fan.games, on: !!fan.server?.listening }, packPending: lifePack.pending,
     foods: Object.entries(FOODS).map(([id, f]) => ({ id, name: f[lang] || f.en, icon: f.icon, drink: !!f.drink, ...(FOOD_SHOP[id] || { level: 0, cost: 0 }) })),
     presents: Object.entries(PRESENTS).map(([id, it]) => ({ id, name: it[lang] || it.en, icon: it.icon, level: it.level, cost: it.cost })),
     things: (soul.things || []).map((t) => ({ ...t, name: PRESENTS[t.id]?.[lang] || t.id, icon: PRESENTS[t.id]?.icon || "🎁" })),
@@ -2722,7 +2914,7 @@ export const app = plugin({
       input: schema.object({}),
       run: async () => {
         const s = loadDb().soul, mood = moodOf(soul), p = s.persona;
-        return JSON.stringify({ ...soulNow(), level: friendship(soul.bond, langOf(s)).name, health: Math.round(soul.health ?? 100), ill: sick(soul),
+        return JSON.stringify({ ...soulNow(), who: whoText(s), moodOfTheDay: featOn(s, "dayMood") ? moodToday()?.en[0] : "", habits: Object.keys(soul.habits || {}), knowsAboutUser: OPINIONS.filter((o) => soul.opinions?.[o.id]).map((o) => o.en[2]), playing: media.now?.playing ? media.now : null, level: friendship(soul.bond, langOf(s)).name, health: Math.round(soul.health ?? 100), ill: sick(soul),
           life: soul.life || "alive", asks: (() => {
             const c = soul.choice && CHOICES.find((x) => x.id === soul.choice.id), t = c && (c[langOf(s)] || c.en);
             return t ? { question: t.ask, options: t.options } : null;
@@ -2795,6 +2987,16 @@ export const app = plugin({
             if (list.length && PHRASES.ru[k]) s.custom[k] = list;
           }
         }
+        if (patch.feats && typeof patch.feats === "object") {
+          for (const id of FEATURE_IDS) if (id in patch.feats) s.feats = { ...s.feats, [id]: !!patch.feats[id] };
+          applyMedia(s);
+        }
+        if (["", "he", "she"].includes(patch.userIs)) s.userIs = patch.userIs;
+        if ("eyesAi" in patch) {
+          const a = patch.eyesAi;
+          s.eyesAi = a && PROVIDERS[a.provider] ? { provider: a.provider, model: String(a.model || "").slice(0, 120), url: /^https?:\/\//.test(a.url || "") ? String(a.url).slice(0, 300) : "" } : null;
+          soul.eyesError = "";
+        }
         if (patch.talkFirst === "off" || TALK_PACE[patch.talkFirst]) s.talkFirst = patch.talkFirst;
         if ("pace" in patch) s.pace = Math.max(0.3, Math.min(3, Number(patch.pace) || 1));
         // a character is a starting point: its traits replace the sliders, the rest of her personality stays
@@ -2811,6 +3013,30 @@ export const app = plugin({
         soul.next = 0;
         if ("sharedSoul" in patch) setSharedSoul(!!patch.sharedSoul);
         return s;
+      },
+      // ── the AIs on this PC; a model fetched by Ollama when you say so ──
+      findEyes: async () => (eyesFound = await findLocal()),
+      pullEyes: async (p) => {
+        const model = String(p.model || "").trim();
+        if (!/^[\w./:-]{2,80}$/.test(model) || pulling?.busy) return false;
+        pulling = { model, part: 0, busy: true, error: "" };
+        pullModel(model, (n) => (pulling.part = n)).then(async () => {
+          pulling.busy = false;
+          eyesFound = await findLocal();
+        }, (e) => Object.assign(pulling, { busy: false, error: String(e.message).slice(0, 160) }));
+        return true;
+      },
+      pullState: async () => pulling,
+      // ── things, scenes, her thoughts of you, a card of a day, her character for Astra ──
+      giveItem: async (p, ctx) => giveItem(ctx, String(p.id || "")),
+      scene: async (p, ctx) => startScene(ctx, loadDb(), String(p.id || "")),
+      answerOpinion: async (p, ctx) => answerOpinion(ctx, !!p.yes),
+      copyPersona: async () => toClipboard(astraSync(loadDb().soul).text),
+      saveCardImage: async (p) => saveCardImage(p.data, p.day),
+      openCards: async () => {
+        import_node_fs.mkdirSync(CARDS_DIR, { recursive: true });
+        import_node_child_process.spawn("explorer.exe", [CARDS_DIR], { detached: true, stdio: "ignore" }).unref();
+        return true;
       },
       // ── she begins a talk now; what she sees now; watching together; cheering in games ──
       talkNow: async (_p, ctx) => talkNow(ctx, loadDb()),
@@ -3021,7 +3247,7 @@ export const app = plugin({
   healthCheck: () => ({ healthy: true, status: "ok" })
 });
 // for test/*.test.mjs
-export const internals = { talkNow, talkTime, whoText, startWatching, endWatching, watchTick, onGame, cheer, moveFor, lineFor, say, wakeTick, dozing, fan, getState, setSharedSoul, newLife, callBack, rulesTick, journeyTick, journeyState, applyLifeNote, noteLife, happened: () => happened, loadDb, saveSettings, resetSoul, saveSoul, loadSoul, app, guard, setMark, checkSoul, givePresent, switchSoul, soulFile, feed, backupNow, listBackups, restoreBackup, starterPlan, persOf, astraPrompt, cleanPersona, persFrom, styleText, callName, reactionGroup, personaFromPrompt, characterCard, chronoOf, PROPS_READY, moodOf, driftSoul, pickPastime, stateFor, bondAfterAbsence, quietNow, PASTIMES, PHRASES, CHARACTERS, phraseFor,
+export const internals = { soulfulTick, startScene, sceneTick, giveItem, answerOpinion, writeDiary, astraSync, saveCardImage, soulfulState, forYou, focused, media: () => media, talkNow, talkTime, whoText, startWatching, endWatching, watchTick, onGame, cheer, moveFor, lineFor, say, wakeTick, dozing, fan, getState, setSharedSoul, newLife, callBack, rulesTick, journeyTick, journeyState, applyLifeNote, noteLife, happened: () => happened, loadDb, saveSettings, resetSoul, saveSoul, loadSoul, app, guard, setMark, checkSoul, givePresent, switchSoul, soulFile, feed, backupNow, listBackups, restoreBackup, starterPlan, persOf, astraPrompt, cleanPersona, persFrom, styleText, callName, reactionGroup, personaFromPrompt, characterCard, chronoOf, PROPS_READY, moodOf, driftSoul, pickPastime, stateFor, bondAfterAbsence, quietNow, PASTIMES, PHRASES, CHARACTERS, phraseFor,
   standing, soul, soulNow, soulTick, diaryToday, spanText, PERSONALITIES, activity: () => activity, appKindOf, friendship, greetingKey, lifeBlock,
   writeLifeBlock, voiceTrigger, langOf, ACHIEVEMENTS, LEVELS, HOBBIES, GIFTS, totalsOf, lateHour, median };
 if (require.main === module) app.run();

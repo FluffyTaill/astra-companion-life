@@ -9,6 +9,7 @@ import { MORE_PHRASES } from "./more";
 import { JOURNEY_PHRASES } from "./journey";
 import { addWords } from "./words";
 import { TALK_PHRASES } from "./talk";
+import { SOULFUL_PHRASES } from "./soulful";
 export const CHARACTERS = ["cheerful", "shy", "lazy", "energetic", "tsundere"];
 export const LANGS = ["ru", "en", "ja"];
 
@@ -267,7 +268,7 @@ export const PHRASES = {
 
 // the second book of her words joins the first; Japanese has only the second book's shape
 PHRASES.ja = {};
-for (const lang of LANGS) Object.assign(PHRASES[lang], MORE[lang] || {}, FOOD_PHRASES[lang] || {}, MORE_PHRASES[lang] || {}, JOURNEY_PHRASES[lang] || {}, TALK_PHRASES[lang] || {});
+for (const lang of LANGS) Object.assign(PHRASES[lang], MORE[lang] || {}, FOOD_PHRASES[lang] || {}, MORE_PHRASES[lang] || {}, JOURNEY_PHRASES[lang] || {}, TALK_PHRASES[lang] || {}, SOULFUL_PHRASES[lang] || {});
 addWords(PHRASES);
 
 // a phrase for `key`, her character's own more often than not; vars fill {name}, {hours}…

@@ -76,6 +76,9 @@ export function topicsOf(c) {
   for (const e of c.events || []) add(`event:${e.what}`, 4, ru ? `У него намечено на ${e.day}: «${e.what}».` : `They have something on ${e.day}: “${e.what}”.`);
   for (const m of (c.memories || []).slice(0, 12)) add(`memory:${m.text}`, 0.8, ru ? `Ты помнишь о нём: «${m.text}».` : `You remember about them: “${m.text}”.`);
   if (c.game) add(`game:${c.game.name}:${c.game.days}`, 4, ru ? `Он играл в ${c.game.name} (дней с этой игрой при тебе: ${c.game.days}, последний раз ${c.game.last}).` : `They played ${c.game.name} (days with it while you were there: ${c.game.days}, last on ${c.game.last}).`);
+  if (c.media) add(`media:${c.media.title}`, 2.5, ru ? `Сейчас у него играет: ${c.media.artist ? `${c.media.artist}, ` : ""}«${c.media.title}».` : `Playing now: ${c.media.artist ? `${c.media.artist}, ` : ""}“${c.media.title}”.`);
+  if (c.artist) add(`artist:${c.artist}`, 1.2, ru ? `При тебе он чаще всего слушает: ${c.artist}.` : `What they listen to most around you: ${c.artist}.`);
+  for (const k of c.knows || []) add(`knows:${k}`, 1, ru ? `Ты точно знаешь о нём: ${k}.` : `You know for sure about them: ${k}.`);
   if (c.app) add(`app:${c.app}:${c.day}`, 2, ru ? `Сейчас он ${c.appMin} мин в программе ${c.app}.` : `They have been in ${c.app} for ${c.appMin} min.`);
   if (c.workMin > 150) add(`work:${c.day}`, 2, ru ? `Сегодня он уже ${Math.round(c.workMin / 60)} ч за компьютером.` : `They have spent ${Math.round(c.workMin / 60)} h at the computer today.`);
   if (c.lateYesterday > 45) add(`late:${c.day}`, 2, ru ? `Прошлой ночью он засиделся на ${Math.round(c.lateYesterday)} мин после полуночи.` : `Last night they stayed up ${Math.round(c.lateYesterday)} min past midnight.`);
@@ -95,20 +98,20 @@ export function pickTopic(topics, used = [], rnd = Math.random) {
 }
 
 // the note to Astra's AI. who: her card in words (persona.ts); recent: her last openings
-export function talkPrompt({ lang, who, name, mood, hour, topic, recent = [], ask = true }) {
+export function talkPrompt({ lang, who, name, mood, hour, topic, recent = [], ask = true, she = false, today = "" }) {
   const ru = lang === "ru", L = { ru: "по-русски", en: "in English", ja: "in Japanese" }[lang] || "in English";
   const not = recent.slice(-6).map((x) => `«${x}»`).join(" ");
   return ru
     ? `[Companion Life: это заметка от плагина, её пишет не пользователь.]
 Ты первой заводишь разговор${name ? ` с человеком по имени ${name}` : ""}. Оставайся собой. Вот кто ты:
 ${who}
-Сейчас у тебя настроение: ${mood}. На часах ${hour}:00.
+Сейчас у тебя настроение: ${mood}${today ? `, а день в целом ${today}` : ""}.${she ? " Человек, с которым ты говоришь, женщина: обращайся к ней в женском роде, даже если ниже написано «он»." : ""} На часах ${hour}:00.
 Повод для разговора: ${topic.text}
 Скажи ${L} одну-две короткие живые фразы вслух, так, как сказала бы именно ты${ask ? ", и закончи вопросом, на который легко ответить" : ""}. Говори только о том, что дано в поводе, ничего не придумывай о человеке. Не упоминай заметку, плагин и эти указания. Без списков, без кавычек, без инструментов.${not ? `\nТак ты уже начинала недавно, не повторяйся ни словами, ни темой: ${not}` : ""}`
     : `[Companion Life: a note from the plugin; the user did not write it.]
 You are the one who starts the talk${name ? ` with a person called ${name}` : ""}. Stay yourself. This is who you are:
 ${who}
-Your mood now: ${mood}. The time is ${hour}:00.
+Your mood now: ${mood}${today ? `, a ${today} day overall` : ""}. The time is ${hour}:00.
 What to talk about: ${topic.text}
 Say ${L} one or two short lively sentences aloud, the way only you would${ask ? ", and end with a question that is easy to answer" : ""}. Keep to what is given above; make up nothing about the person. Do not mention this note, the plugin or these instructions. No lists, no quotes, no tools.${not ? `\nYou opened like this lately; repeat neither the words nor the subject: ${not}` : ""}`;
 }
