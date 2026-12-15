@@ -122,7 +122,7 @@ export function addWords(PHRASES) {
 //   app     a part of a program's name; weather; level: at least this friendship; date "MM-DD"
 //   every   minutes before it may be said again; chance 1..100
 //   quiet   true: also in her quiet hours and in games (never in a call)
-export const RULE_EVENTS = ["time", "arrive", "back", "pat", "feed", "present", "music", "app", "gameStart", "gameEnd", "won", "task", "work90", "sick", "batteryLow", "newDay"];
+export const RULE_EVENTS = ["time", "arrive", "back", "pat", "feed", "present", "music", "app", "gameStart", "gameEnd", "gameWon", "gameLost", "won", "task", "work90", "sick", "batteryLow", "newDay"];
 var int = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== "" && v !== null ? Math.max(lo, Math.min(hi, Math.round(Number(v)))) : d);
 export function cleanRule(r) {
   const texts = (Array.isArray(r?.texts) ? r.texts : String(r?.texts ?? "").split(/\r?\n/)).map((x) => String(x).trim().slice(0, 300)).filter(Boolean).slice(0, 50);

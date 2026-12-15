@@ -72,7 +72,7 @@ Object.assign(I18N.ru, {
   bond: "Отношения", bondNext: (n) => `до следующего уровня: ${n}`, bondTop: "самый близкий уровень",
   stateLine: { hunger: "голод", restless: "непоседливость", hobby: "увлечение", wish: "хочет", sulk: "обиделась — погладь её", weather: "погода" },
   skyKinds: { storm: "гроза", snow: "снег", rain: "дождь", clear: "ясно", cloud: "облачно" },
-  wishes: { pat: "чтобы погладили", music: "музыку", play: "поиграть", talk: "поболтать" },
+  wishes: { pat: "чтобы погладили", music: "музыку", play: "поиграть", talk: "поболтать", food: "покушать" },
   ach: "Достижения", gifts: "Шкатулка подарков", giftsEmpty: "Пока пусто — она иногда дарит стишки и рисунки на память.",
   totals: { pats: "погладили всего", found: "нашёл её в прятках", workMin: "вместе за работой" },
   chart: "Две недели", chartHint: "Столбик — время за компьютером, точка — сколько раз погладили.",
@@ -84,8 +84,7 @@ Object.assign(I18N.ru, {
   more: "Что она замечает", weather: "Погода влияет на настроение", apps: "Говорит о твоих программах", voiceMood: "Голос по настроению (тише, когда сонная; бодрее, когда рада)",
   care: "Напоминает попить воды и дать отдых глазам", sky: "Небо по времени суток вокруг неё (искры утром, светлячки вечером, звёзды ночью)",
   chatTone: "Чувствует тон твоих сообщений Astra (читает историю чата только на этом ПК, никуда не отправляет)",
-  aiWords: "Иногда просит ИИ Astra придумать ей фразу", aiNeedCatalog: "нужно разрешение на чат — оно есть только у плагина из каталога",
-  aiBlocked: (e) => `не вышло: ${e}`, applyPack: "Применить к персонажу", packPending: "изменение ждёт тихой минуты — или нажми «Применить»",
+  applyPack: "Применить к персонажу", packPending: "изменение ждёт тихой минуты — или нажми «Применить»",
   rulesApps: "Свои правила для программ", rulesAppsHint: "Если в названии окна или программы есть это слово — она скажет твою фразу (не чаще раза в час).",
   ruleMatch: "слово, например, figma", ruleText: "что ей сказать", add: "Добавить", del: "✕",
   custom: "Свои фразы", customHint: "Выбери ситуацию и впиши фразы, по одной в строке: она будет говорить их вперемешку со своими. {name} — твоё имя.",
@@ -97,7 +96,7 @@ Object.assign(I18N.en, {
   bond: "Relationship", bondNext: (n) => `to the next level: ${n}`, bondTop: "the closest level",
   stateLine: { hunger: "hunger", restless: "restlessness", hobby: "hobby", wish: "wants", sulk: "sulking — pat her", weather: "weather" },
   skyKinds: { storm: "storm", snow: "snow", rain: "rain", clear: "clear", cloud: "cloudy" },
-  wishes: { pat: "pats", music: "music", play: "to play", talk: "to chat" },
+  wishes: { pat: "pats", music: "music", play: "to play", talk: "to chat", food: "something to eat" },
   ach: "Achievements", gifts: "Gift box", giftsEmpty: "Empty so far — now and then she gives little poems and drawings to keep.",
   totals: { pats: "pats in all", found: "found her in hide and seek", workMin: "working together" },
   chart: "Two weeks", chartHint: "A bar — time at the computer, a dot — how many pats.",
@@ -109,8 +108,7 @@ Object.assign(I18N.en, {
   more: "What she notices", weather: "The weather sways her mood", apps: "Talks about your programs", voiceMood: "Voice by mood (softer when sleepy, brighter when happy)",
   care: "Reminds you to drink water and rest your eyes", sky: "The sky of the hour around her (sparkles in the morning, fireflies in the evening, stars at night)",
   chatTone: "Feels the tone of your messages to Astra (reads the chat history on this PC only, sends nothing)",
-  aiWords: "Now and then asks Astra's AI to write her a line", aiNeedCatalog: "needs the chat permission — only the catalog version of the plugin has it",
-  aiBlocked: (e) => `didn't work: ${e}`, applyPack: "Apply to the character", packPending: "the change waits for a quiet minute — or press “Apply”",
+  applyPack: "Apply to the character", packPending: "the change waits for a quiet minute — or press “Apply”",
   rulesApps: "Your rules for programs", rulesAppsHint: "When a window or program name has this word, she says your line (at most once an hour).",
   ruleMatch: "a word, e.g. figma", ruleText: "what she says", add: "Add", del: "✕",
   custom: "Your own phrases", customHint: "Pick a situation and type phrases, one per line: she mixes them with her own. {name} is your name.",
@@ -228,7 +226,7 @@ let lang = (() => {
   try { return localStorage.getItem("cl-lang") || (navigator.language || "ru").slice(0, 2); } catch { return "ru"; }
 })();
 if (!I18N[lang]) lang = "en";
-for (const l of ["ru", "en"]) Object.assign(I18N[l], JOURNEY_I18N[l]);
+for (const l of ["ru", "en"]) Object.assign(I18N[l], JOURNEY_I18N[l], WINDOWS_I18N[l]);
 const T = (k) => I18N[lang][k];
 
 let st = { soul: {}, commands: {}, pastimes: [], diary: [], characters: [] };
@@ -274,31 +272,6 @@ function setupCard() {
   </div>`;
 }
 
-function soulCard() {
-  const S = st.soul || {}, N = S.now || {};
-  const ago = (sec) => (sec == null ? "—" : sec < 90 ? `${sec} ${T("sec")}` : `${Math.round(sec / 60)} ${T("min")}`);
-  const bar = (k) => `<div class="opt" style="min-width:210px">${T("needs")[k]}
-    <span style="display:inline-block;width:110px;height:8px;border-radius:4px;background:var(--toggle-off);margin-left:8px;overflow:hidden">
-      <span style="display:block;height:100%;width:${N[k] ?? 0}%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></span></span>
-    <span class="muted" style="margin-left:6px">${N[k] ?? "—"}</span></div>`;
-  const named = (st.pastimes || []).find((p) => p.state === N.doing);
-  const doing = N.doing ? (named ? T("names")[named.id] : N.doing) : "—";
-  return `<div class="card">
-    <h2>${T("soul")} ${S.on && N.mood ? `<span class="muted">· ${T("moods")[N.mood] || N.mood} · ${T("together")(N.together || 1)}</span>` : ""}</h2>
-    <div class="opts" style="margin-bottom:10px">
-      <div class="opt"><div class="switch ${S.on ? "on" : ""}" onclick="setSoul({on: ${!S.on}})"></div>${T("soulOn")}</div>
-      <div class="opt"><div class="switch ${S.talk ? "on" : ""}" onclick="setSoul({talk: ${!S.talk}})"></div>${T("soulTalk")}</div>
-      <div class="opt">${T("soulPace")}
-        <input type="range" min="30" max="300" value="${Math.round((S.pace || 1) * 100)}" onchange="setSoul({pace: this.value / 100})"> ${Math.round((S.pace || 1) * 100)}%</div>
-    </div>
-    ${S.on ? `<div class="opts">${["energy", "boredom", "social", "joy", "bond"].map(bar).join("")}</div>
-      ${N.quiet ? `<div class="muted" style="margin-top:6px">🤫 ${N.mic ? T("micNow") : T("quietNow")}</div>` : ""}
-      <div class="row" style="margin-top:10px;justify-content:space-between">
-        <span class="muted">${T("doing")}: ${esc(doing)}${N.doingAgo != null ? ` (${ago(N.doingAgo)} ${T("ago")})` : ""}
-          · ${T("next")}: ${ago(N.nextIn)} · ${T("work")}: ${N.workingFor || 0} ${T("min")}</span>
-        <button class="btn" onclick="nudge()">${T("nudge")}</button></div>${stateLine()}` : ""}
-  </div>`;
-}
 
 function characterCard() {
   const S = st.soul || {};
@@ -363,10 +336,6 @@ function feedCard() {
     <h2>${T("feedTitle")} <span class="muted">· ${h < 15 ? T("fullNow") : T("hungerNow")(h)} · ${st.ill ? `🤒 ${T("illNow")}` : T("healthNow")(st.health ?? 100)} · ${T("coins")(st.coins || 0)}</span></h2>
     <div class="muted" style="margin-bottom:10px">${T("feedHint")} ${T("coinsHint")}</div>
     <div class="row">${F.map((f) => shopButton(f, `feedHer('${f.id}')`)).join("")}</div>
-    <h2 style="margin-top:14px">${T("presentsTitle")}</h2>
-    <div class="muted" style="margin-bottom:8px">${T("presentsHint")}</div>
-    <div class="row">${(st.presents || []).map((p) => shopButton(p, `giveHer('${p.id}')`)).join("")}</div>
-    ${(st.things || []).length ? `<div class="row" style="margin-top:10px"><span class="muted">${T("thingsTitle")}:</span> ${st.things.map((t) => `<span title="${esc(t.day)}">${t.icon}</span>`).join(" ")}</div>` : ""}
     <div class="muted" style="margin-top:10px">💬 ${T("chatGames")}</div>
   </div>`;
 }
@@ -518,8 +487,8 @@ function personaCard() {
 }
 
 function bondCard() {
-  const L = st.level || {}, N = st.soul?.now || {}, A = st.achievements || [], G = st.gifts || [], TT = st.totals || {};
-  const bond = N.bond ?? 0, got = A.filter((a) => a.at);
+  const L = st.level || {}, N = st.soul?.now || {}, TT = st.totals || {};
+  const bond = N.bond ?? 0;
   const tot = T("totals");
   return `<div class="card">
     <h2>${T("bond")} <span class="muted">· ${esc(L.name || "")} · ${bond}/100${st.tampered ? " · 🔧" : ""}</span></h2>
@@ -528,26 +497,10 @@ function bondCard() {
     <div class="muted">${L.next != null ? T("bondNext")(L.next - bond) : T("bondTop")}
       · ${tot.pats}: ${TT.pats ?? 0} · ${tot.found}: ${TT.found ?? 0} · ${tot.workMin}: ${min(Math.round(TT.workMin || 0))}</div>
     ${perksLine()}
-    <h2 style="margin-top:14px">${T("ach")} <span class="muted">· ${got.length}</span></h2>
-    <div class="row">${got.map((a) => `<span class="chip on" style="cursor:default" title="${esc(a.at)}">🏅 ${esc(a.title)}</span>`).join("")}
-      ${got.length ? "" : `<span class="muted">${T("achNone")}</span>`}
-      ${A.length > got.length ? `<span class="muted">🔒 ${T("achHidden")(A.length - got.length)}</span>` : ""}</div>
-    <h2 style="margin-top:14px">${T("gifts")}</h2>
-    ${G.length ? G.slice(0, 10).map((g) => `<div style="padding:6px 0;border-top:1px solid var(--line);white-space:pre-wrap">${g.kind === "letter" ? "💌 " : "🎁 "}<span class="muted">${esc(g.day)}</span>${g.kind === "letter" ? "<br>" : " — "}${esc(g.text)}</div>`).join("")
-      : `<div class="muted">${T("giftsEmpty")}</div>`}
   </div>`;
 }
 
 // a line under her needs: hunger, restlessness, hobby, wish, weather
-function stateLine() {
-  const L = T("stateLine"), W = st.weather || {};
-  const parts = [`${L.hunger}: ${st.hunger ?? "—"}`, `${L.restless}: ${st.restless ?? "—"}`];
-  if (st.hobby) parts.push(`${L.hobby}: ${esc(st.hobby)}`);
-  if (st.wish) parts.push(`${L.wish}: ${T("wishes")[st.wish] || esc(st.wish)}`);
-  if (W.kind) parts.push(`${L.weather}: ${T("skyKinds")[W.kind] || esc(W.kind)}, ${Math.round(W.temp)}°`);
-  if (st.sulk) parts.push(`😤 ${L.sulk}`);
-  return `<div class="muted" style="margin-top:6px">${parts.join(" · ")}</div>`;
-}
 
 function chartCard() {
   const D = (st.diary || []).slice(0, 14).reverse();
@@ -596,7 +549,6 @@ function moreCard() {
   const sw = (k, label, extra = "") => `<div class="opt" style="width:100%"><div class="switch ${S[k] ? "on" : ""}" onclick="setSoul({${k}: ${!S[k]}})"></div>${label}${extra}</div>`;
   const langs = ["auto", ...(st.langs || ["ru", "en", "ja"])];
   const names = { auto: T("langAuto"), ru: "Русский", en: "English", ja: "日本語" };
-  const ai = !st.canAi ? ` <span class="muted">— ${T("aiNeedCatalog")}</span>` : st.aiBlocked ? ` <span class="muted">— ${esc(T("aiBlocked")(st.aiBlocked))}</span>` : "";
   return `<div class="card">
     <h2>${T("more")}</h2>
     <div class="row" style="margin-bottom:10px">${T("lang")}
@@ -604,7 +556,7 @@ function moreCard() {
       <button class="btn" onclick="tryIt('pat')">${T("tryIt")}</button></div>
     <div class="opts" style="gap:10px">
       ${sw("weather", T("weather"))}${sw("apps", T("apps"))}${sw("voiceMood", T("voiceMood"))}${sw("care", T("care"))}
-      ${sw("chatTone", T("chatTone"))}${sw("aiWords", T("aiWords"), ai)}
+      ${sw("chatTone", T("chatTone"))}
       ${sw("sky", T("sky"))}
     </div>
     ${st.packPending ? `<div class="row" style="margin-top:10px"><span class="muted">${T("packPending")}</span><button class="btn apply dirty" onclick="applyPack()">${T("applyPack")}</button></div>` : ""}
@@ -646,44 +598,6 @@ function pastimesCard() {
   </div>`;
 }
 
-function render() {
-  const S = st.soul || {};
-  document.getElementById("root").innerHTML = `
-  <div class="top">
-    <div><h1><span>Companion Life</span></h1><div class="sub">${T("sub")}</div></div>
-    <div class="row"><button class="btn" onclick="toggleLang()">${lang === "ru" ? "EN" : "RU"}</button></div>
-  </div>
-  ${banner ? `<div class="${banner.cls}">${esc(banner.text)}</div>` : ""}
-  ${st.tampered ? `<div class="err">${esc(T("tampered")(String(st.tampered.at).slice(0, 10), T("tamperWhy")[st.tampered.why] || st.tampered.why))}</div>` : ""}
-  ${restoreBanner()}
-  ${!S.setup || cmdState() !== "ok" ? setupCard() : ""}
-  ${lifeBanner()}
-  ${soulCard()}
-  ${todayCard()}
-  ${feedCard()}
-  ${careCard()}
-  ${bondCard()}
-  ${dreamCard()}
-  ${shelfCard()}
-  ${storyCard()}
-  ${wordsCard()}
-  ${dayCard()}
-  ${characterCard()}
-  ${personaCard()}
-  ${rulesCard()}
-  ${moreCard()}
-  ${customCard()}
-  ${S.play ? playCard() : ""}
-  ${memoryCard()}
-  ${chartCard()}
-  ${statsCard()}
-  ${diaryCard()}
-  ${albumCard()}
-  ${pastimesCard()}
-  ${starterCard()}
-  ${backupCard()}
-  ${shareCard()}`;
-}
 
 async function feedHer(food) {
   const r = await call("feed", { food });
