@@ -37,6 +37,7 @@ import { routineNow, CHAINS, chainFits, pickChain, chainStep, startled, backoff,
   dice, coin, miniLine, miniCoins, nearLine } from "./company";
 import { SEASONS, seasonOf, SNOW, ADVENT, adventDay, openDoor, ADVENT_CALL, newYearLine, cleanGoal, streak, tickGoal, lostStreak, GOAL_MILES, goalLine, dreamOf, SPANS, CAPSULE_LINES, newCapsule, openCapsules,
   STAGE_AT, SKILLS, PRACTICE, PRAISED, stageOf, practise, skillLine, YEAR_CALL, pickLine, dayBefore } from "./seasons";
+import { DAYS_FEATS, cleanDates, datesToTell, dateLine, parseForecast, briefText, parseRates, newEpisodes, episodesLine, shikimoriNick, awayText, fileWord, PARTIAL, startWork, workLine, workBeat, workStats } from "./days";
 import { DECK, dropCard, PLAYS, playOf, playEnds, playStep } from "./stage";
 import { BOND_DAY, gainBondOn, FOOD_SHOP, PRESENTS, canBuy, sick, rps, guess, weekLetter, foldDay, statsFor } from "./more";
 // the sky around her (tools/gen_life_assets.py); the things she holds (book.glb, cup.glb, plush.glb, hold.vrma,
@@ -53,6 +54,11 @@ var SOUL_FILE = import_node_path.join(DATA, "soul.json");
 var DOCS = process.env.COMPANION_LIFE_DOCS || import_node_path.join(process.env.USERPROFILE || process.env.HOME || ".", "Documents", "Companion Life");
 var AWAY_SEC = 1200;
 var WORK_FLAG = import_node_path.join(process.env.APPDATA || "", "astra", "work_mode.on");
+// Anim Studio is making stickers: she holds the poses it asks for, nothing of hers moves her meanwhile
+var POSE_FLAG = import_node_path.join(process.env.APPDATA || "", "astra", "avatar_pose.on");
+function posingNow() {
+  try { return Date.now() - import_node_fs.statSync(POSE_FLAG).mtimeMs < 3 * 60000; } catch { return false; }
+}
 var WORK_STATE = "as_work";
 var pick = (a) => a[Math.floor(Math.random() * a.length)];
 var minutes = (lo, hi) => (lo + Math.random() * (hi - lo)) * 60000;
@@ -83,7 +89,9 @@ var SOUL_DEFAULTS = { on: true, talk: true, pace: 1, character: "cheerful", name
   sharedSoul: true, deathMode: "", vacation: false, lifeMemory: false, rules: null, herBirthday: "",
   care: true, goalHours: 0, chatTone: false, talkFirst: "off", eyes: false, fan: false, fanToken: "",
   // feats: functions switched off ({ id: false }, soulful.ts); eyesAi: the AI that looks at the screen, chosen on the page; userIs: "" / "he" / "she"
-  feats: {}, eyesAi: null, userIs: "", props: false, sky: true, birthday: "", dndUntil: 0, plan: "", planDay: "" };
+  feats: {}, eyesAi: null, userIs: "", props: false, sky: true, birthday: "", dndUntil: 0, plan: "", planDay: "",
+  // days.ts: important dates of your people; your Shikimori nickname (its public "watching" list)
+  dates: [], shikimori: "" };
 
 function loadDb() {
   let s = {};
@@ -171,6 +179,7 @@ function avatarState() {
 
 // free to do something of her own: not sitting on an edge, not at Astra's work, not dancing
 function standing(s = avatarState(), now = Date.now()) {
+  if (posingNow()) return false;
   if (/^sit/.test(s.state) || s.state.startsWith(WORK_STATE)) return false;
   if (s.music && now - s.music < 120000) return false;
   if (/^(dance|listen)/.test(s.state) && now - s.at < 120000) return false;
@@ -223,7 +232,9 @@ var soul = { energy: 80, boredom: 20, social: 60, joy: 60, bond: 10, at: 0, next
   // deeds.ts, company.ts, stage.ts
   deedMem: {}, reminders: [], notes: [], unheard: 0, week1: 0, aboutDay: "", aboutLast: "", cards: {}, cardDay: "", tracks: {}, trackNow: "", favAt: 0, guest: null, guests: [], endings: {}, miniDay: null, wallBefore: "",
   chainAt: 0, chainLast: "", chain: null, stage: null, volWas: -1, startleAt: 0, sulkPose: 0,
-  guessGame: null, char: undefined, lastDay: "", lastActive: 0, greetDay: "", queue: [], watchAt: 0, holding: null, played: false };
+  guessGame: null, char: undefined, lastDay: "", lastActive: 0, greetDay: "", queue: [], watchAt: 0, holding: null, played: false,
+  // days.ts: the morning summary, dates told, episodes seen on Shikimori, reminders missed while away, work together
+  briefDay: "", datesSaid: {}, epSeen: null, epAt: 0, newEps: [], missed: [], lastReturn: null, work: null, workLog: [] };
 var SOUL_START = JSON.parse(JSON.stringify(soul));
 var KEEP = ["energy", "boredom", "social", "joy", "bond", "at", "day", "snacks", "cool", "said", "activeSince", "breakAt",
   "diary", "firstDay", "lastHere", "morningDay", "diaryDay", "lateAt", "questionAt", "playAt", "affectionAt",
@@ -233,6 +244,7 @@ var KEEP = ["energy", "boredom", "social", "joy", "bond", "at", "day", "snacks",
   "advent", "adventSaid", "nySaid", "seasonSaid", "snowSaid", "dreamDay", "dreamLog", "goals", "goalMorn", "goalEve", "capsules", "skill", "skills", "skillDay", "praiseDay", "yearSaid",
   "life", "lifeAt", "coma", "spirit", "returns", "past", "ill", "illAt", "sweets", "pantry", "bites", "lonelyDays", "surprises", "surpriseDay", "surpSeen",
   "finds", "findAt", "dream", "dreams", "story", "storySaid", "choice", "choiceAt", "did", "later", "events", "secrets", "secretAt", "tales", "ruleLast", "absentPaid"];
+KEEP.push("briefDay", "datesSaid", "epSeen", "epAt", "newEps", "missed", "lastReturn", "work", "workLog");
 
 // ── her memory is sealed (seal.ts): a change made behind the plugin's back leaves a mark that stays ──
 // guard.secret: the key (DPAPI-kept); sealed: her memory was sealed before (from now on a missing seal
@@ -1263,8 +1275,9 @@ async function journeyTick(ctx, db, e) {
     saveSoul();
     return true;
   }
-  if (!s.vacation && ((await seasonsTick(ctx, db, e)) || (await nearTick(ctx, db, e)))) return true;
-  if (!here || !free || soul.sulk) return false;
+  if (!s.vacation && ((await daysTick(ctx, db, e)) || (await seasonsTick(ctx, db, e)) || (await nearTick(ctx, db, e)))) return true;
+  // working together: she keeps quiet beside you (only the session's own words)
+  if (!here || !free || soul.sulk || soul.work) return false;
   if (await soulfulTick(ctx, db, e)) return true;
   if (focused(s)) return false;
 
@@ -2315,6 +2328,8 @@ async function soulTick(ctx) {
   const db = loadDb();
   const s = db.soul;
   if (!s.on) return;
+  // Anim Studio is shooting stickers: her life waits a minute (no moves, no words)
+  if (posingNow()) return;
   // her personality: made from Astra's own the first time
   if (!s.persona) {
     s.persona = cleanPersona(personaFromPrompt(astraPrompt(), s.character), s.character);
@@ -2443,6 +2458,7 @@ async function soulTick(ctx) {
         if (wave) await play(wave);
       }
       soul.meetAt = now;
+      if (gone > 30 * 60000) soul.lastReturn = { at: now, from: now - gone, told: false };
       happened.add("back");
       if (first) happened.add("arrive");
       // your own words for the moment come instead of hers
@@ -2838,7 +2854,7 @@ function getState(ctx) {
   const have = packStates();
   const lang = langOf(db.soul);
   const lv = friendship(soul.bond, lang);
-  return { soul: { ...db.soul, now: soulNow() }, journey: journeyState(db.soul, lang), soulful: soulfulState(db.soul, lang), near: nearState(db.soul, lang), year: seasonsState(db.soul, lang), ruleEvents: RULE_EVENTS, commands: commandsStatus(ctx), character: activeCharacter(), ownPack: !!basePackFile(),
+  return { soul: { ...db.soul, now: soulNow() }, journey: journeyState(db.soul, lang), soulful: soulfulState(db.soul, lang), near: nearState(db.soul, lang), year: seasonsState(db.soul, lang), days: daysState(db.soul, lang), ruleEvents: RULE_EVENTS, commands: commandsStatus(ctx), character: activeCharacter(), ownPack: !!basePackFile(),
     voiceOff: !!db.soul.talk && astraVoiceOff(), characters: CHARACTERS, langs: LANGS, diary: diaryList(db),
     pastimes: PASTIMES.map((p) => ({ id: p.id, state: stateFor(p, have) })),
     level: { ...lv, next: LEVELS[lv.index + 1]?.min ?? null, levels: LEVELS.map((l) => l[lang] || l.en) },
@@ -2939,7 +2955,9 @@ async function deedsTick(ctx, db, { now, hour, day, music }) {
       const text = x.timer ? deedLine(lang, "timerDone") : deedLine(lang, "remind").replace("{text}", x.text);
       const st = standing() ? stateFor({ names: DEED_MOVES.remind }, packStates()) : "";
       if (st) await ctx.fireTrigger("anim_play", { state: st }).catch(() => {});
-      await speak(ctx, db, text, { quiet: true, games: true });
+      const heard = await speak(ctx, db, text, { quiet: true, games: true });
+      // said into an empty room: she tells it again when you are back
+      if (!heard && !x.timer) soul.missed = [...(soul.missed || []), { text: x.text, at: now }].slice(-5);
       deedIo("notify", notify, herName(s) || "Companion Life", text);
     }
     saveSoul();
@@ -3220,6 +3238,113 @@ function nearState(s, lang) {
 
 // ── the year around her (seasons.ts): seasons, the December calendar, goals, dreams, capsules, her learning ──
 var yearLine = (book, lang) => pick(book[lang] || book.en);
+// ── days.ts: the morning summary, your people's dates, new episodes, "while you were away", work together ──
+function dayOf(ms) { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+async function forecastToday() {
+  try {
+    const g = JSON.parse(import_node_fs.readFileSync(import_node_path.join(CFG, "settings.json"), "utf8")).general || {};
+    if (!g.weather_location_lat && !g.weather_location_lon) return null;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${Number(g.weather_location_lat).toFixed(3)}&longitude=${Number(g.weather_location_lon).toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=1&timezone=auto`;
+    return parseForecast(await (await fetch(url, { signal: AbortSignal.timeout(10000) })).json());
+  } catch { return null; }
+}
+// Shikimori: the public "watching" list by nickname, every three hours; the first look only remembers
+async function episodesTick(s, now) {
+  const nick = s.shikimori;
+  if (!nick || !featOn(s, "episodes") || now - (soul.epAt || 0) < 3 * 3600000) return;
+  soul.epAt = now;
+  for (const host of ["shikimori.one", "shiki.one"]) {
+    try {
+      const r = await fetch(`https://${host}/api/users/${encodeURIComponent(nick)}/anime_rates?status=watching&limit=50`, { headers: { "User-Agent": "Companion Life (Astra plugin)" }, signal: AbortSignal.timeout(15000) });
+      if (r.status === 404) { soul.epError = "nick"; return; }
+      if (!r.ok) continue;
+      const n = newEpisodes(soul.epSeen, parseRates(await r.json()));
+      soul.epSeen = n.seen;
+      soul.epError = "";
+      if (n.fresh.length) soul.newEps = [...(soul.newEps || []), ...n.fresh].slice(-8);
+      saveSoul();
+      return;
+    } catch {}
+  }
+}
+// files that finished downloading while you were away (the Downloads folder only, names only)
+function downloadsSince(from) {
+  try {
+    const dir = import_node_path.join(process.env.USERPROFILE || "", "Downloads");
+    return import_node_fs.readdirSync(dir).filter((f) => !PARTIAL.test(f)).map((f) => ({ f, t: import_node_fs.statSync(import_node_path.join(dir, f)).mtimeMs })).filter((x) => x.t >= from).sort((a, b) => b.t - a.t).map((x) => fileWord(x.f)).filter(Boolean).slice(0, 6);
+  } catch { return []; }
+}
+async function daysTick(ctx, db, e) {
+  const s = db.soul, { now, hour, day, here, free, have, play } = e, lang = nearLang(s);
+  const go = async (names) => { const st = free ? stateFor({ names }, have) : ""; if (st) await play(st); };
+  void episodesTick(s, now).catch(() => {});
+  // working together: quiet beside you, a word in the middle, five minutes before the end, and at the end
+  const beat = workBeat(soul.work, now);
+  if (beat) {
+    const w = soul.work;
+    if (beat === "end") {
+      soul.work = null;
+      soul.workLog = [...(soul.workLog || []), { day: dayOf(w.start), task: w.task, minutes: Math.round((now - w.start) / 60000) }].slice(-300);
+      await go(["stretch", "as_lively_yay", "clap"]);
+    } else w.said++;
+    await speak(ctx, db, workLine(beat, w, lang), { quiet: true });
+    saveSoul();
+    return true;
+  }
+  if (soul.work) return false; // the rest of her talk waits while you work together
+  if (!here) return false;
+  // back after half an hour or more: what happened meanwhile (after her own greeting)
+  const back = soul.lastReturn;
+  if (back && !back.told && featOn(s, "away") && now - back.at > 25000) {
+    back.told = true;
+    const eps = soul.newEps || [];
+    const text = awayText({ minutes: Math.round((back.at - back.from) / 60000), missed: soul.missed, downloads: downloadsSince(back.from), episodes: eps }, lang);
+    soul.missed = [];
+    if (text) { soul.newEps = []; await speak(ctx, db, text, { quiet: true }); saveSoul(); return true; }
+  }
+  // the morning summary, once a day, after the morning greeting
+  if (featOn(s, "brief") && soul.morningDay === day && soul.briefDay !== day && hour >= 5 && hour < 13 && soul.meetAt && now - soul.meetAt > 40000) {
+    soul.briefDay = day;
+    const dates = featOn(s, "dates") ? datesToTell(cleanDates(s.dates), now) : [];
+    for (const u of dates) (soul.datesSaid ||= {})[u.item.id] = `${day}:${u.days}`;
+    const end = new Date(now); end.setHours(23, 59, 59, 999);
+    const text = briefText({ forecast: s.weather ? await forecastToday() : null, reminders: (soul.reminders || []).filter((r) => !r.timer && r.at > now && r.at <= end.getTime()), dates, episodes: soul.newEps || [] }, lang);
+    soul.newEps = [];
+    if (text) { await speak(ctx, db, text, { quiet: true }); saveSoul(); return true; }
+  }
+  // a date that wasn't told in the morning (you came later): told once that day
+  if (featOn(s, "dates")) {
+    const u = datesToTell(cleanDates(s.dates), now).find((x) => soul.datesSaid?.[x.item.id] !== `${day}:${x.days}`);
+    if (u) {
+      (soul.datesSaid ||= {})[u.item.id] = `${day}:${u.days}`;
+      if (u.days === 0) await go(["as_lively_yay", "clap", "excited"]);
+      await speak(ctx, db, dateLine(u, lang), { quiet: true });
+      saveSoul();
+      return true;
+    }
+  }
+  // new episodes out while you're here
+  if ((soul.newEps || []).length && featOn(s, "episodes")) {
+    const text = episodesLine(soul.newEps, lang);
+    soul.newEps = [];
+    await go(["as_lively_yay", "excited", "clap"]);
+    await speak(ctx, db, text, { quiet: true });
+    saveSoul();
+    return true;
+  }
+  return false;
+}
+function daysState(s, lang) {
+  const today = dayKey();
+  return { dates: cleanDates(s.dates), shikimori: s.shikimori || "", epError: soul.epError || "", shows: Object.keys(soul.epSeen || {}).length, newEps: soul.newEps || [],
+    work: soul.work, stats: workStats(soul.workLog || [], today, Date.now()), log: (soul.workLog || []).slice(-8).reverse(), feats: DAYS_FEATS };
+}
+function startTogether(task, minutes) {
+  soul.work = startWork(task, minutes, Date.now());
+  saveSoul();
+  return soul.work;
+}
+
 async function seasonsTick(ctx, db, e) {
   const s = db.soul, { now, hour, day, here, free, have, play, today } = e, lang = nearLang(s), d = new Date(now), year = d.getFullYear(), yk = d.getMonth() === 0 ? year - 1 : year;
   const go = async (names) => {
@@ -3514,6 +3639,17 @@ export const app = plugin({
         return r ? `set for ${new Date(r.at).toLocaleString()}` : "could not understand the time: pass HH:MM or minutes";
       }
     }),
+    companion_work_together: tool({
+      description: "Companion Life: the avatar works alongside the user for a while (body doubling): she keeps quiet, checks in halfway and five minutes before the end, and asks how it went. Use when the user says they are going to work, study or focus and want company, or asks to stop. Поработаем вместе.",
+      input: schema.object({ task: schema.string().describe("what the user is going to do, in their words (may be empty)"), minutes: schema.number().optional().describe("how long, 10–180; 50 if not said"), stop: schema.boolean().optional().describe("true to end the session now") }),
+      run: async ({ task, minutes, stop }, ctx) => {
+        if (stop) { const w = soul.work; if (!w) return "no session is running"; soul.work = null; soul.workLog = [...(soul.workLog || []), { day: dayKey(new Date(w.start)), task: w.task, minutes: Math.round((Date.now() - w.start) / 60000) }].slice(-300); saveSoul(); return "session ended"; }
+        const w = startTogether(String(task || ""), Number(minutes) || 50);
+        const db = loadDb();
+        await speak(ctx, db, workLine("start", w, nearLang(db.soul)), { quiet: true }).catch(() => {});
+        return `working together for ${w.minutes} minutes until ${new Date(w.until).toLocaleTimeString()}`;
+      }
+    }),
     companion_music: tool({
       description: "Companion Life: the avatar presses a media key for the user — when the user asks her to pause or resume the music, skip a track, or make it quieter or louder. Управление музыкой.",
       input: schema.object({ action: schema.string().describe("pause (also resumes) / next / prev / quieter / louder / mute") }),
@@ -3595,6 +3731,13 @@ export const app = plugin({
         return giveItem(ctx, p.id ? String(p.id) : freshItem());
       },
       soulNow: async () => ({ ...soulNow(), voiceOff: !!loadDb().soul.talk && astraVoiceOff() }),
+      startWork: async (p, ctx) => {
+        const w = startTogether(String(p?.task || ""), Number(p?.minutes) || 50), db = loadDb();
+        await speak(ctx, db, workLine("start", w, nearLang(db.soul)), { quiet: true }).catch(() => {});
+        return w;
+      },
+      stopWork: async () => { const w = soul.work; if (w) { soul.work = null; soul.workLog = [...(soul.workLog || []), { day: dayKey(new Date(w.start)), task: w.task, minutes: Math.round((Date.now() - w.start) / 60000) }].slice(-300); saveSoul(); } return true; },
+      checkEpisodes: async () => { soul.epAt = 0; await episodesTick(loadDb().soul, Date.now()); return { error: soul.epError || "", shows: Object.keys(soul.epSeen || {}).length }; },
       setSoul: async (p) => {
         const s = loadDb().soul;
         const patch = p.patch || {};
@@ -3616,6 +3759,8 @@ export const app = plugin({
         }
         if (["off", "soft", "hard"].includes(patch.deathMode)) s.deathMode = patch.deathMode;
         if ("herBirthday" in patch) s.herBirthday = /^\d{2}-\d{2}$/.test(String(patch.herBirthday)) ? String(patch.herBirthday) : "";
+        if ("dates" in patch) s.dates = cleanDates(patch.dates);
+        if ("shikimori" in patch) { s.shikimori = shikimoriNick(patch.shikimori); soul.epSeen = null; soul.epAt = 0; }
         if (patch.custom && typeof patch.custom === "object") {
           s.custom = {};
           for (const [k, v] of Object.entries(patch.custom)) {
@@ -3967,7 +4112,7 @@ export const app = plugin({
   healthCheck: () => ({ healthy: true, status: "ok" })
 });
 // for test/*.test.mjs
-export const internals = { widgetState, astraVoiceOff, seasonsTick, seasonsState, doorOpen, goalTick, deedsTick, errand, addReminder, nearTick, startChain, chainTick, stageStep, miniGame, visitOut, visitIn, nearState, heardYou, deedLog, sys: () => sys, soulfulTick, startScene, sceneTick, giveItem, answerOpinion, writeDiary, astraSync, saveCardImage, soulfulState, forYou, focused, media: () => media, talkNow, talkTime, whoText, startWatching, endWatching, watchTick, onGame, cheer, moveFor, lineFor, say, wakeTick, dozing, fan, getState, setSharedSoul, newLife, callBack, rulesTick, journeyTick, journeyState, applyLifeNote, noteLife, happened: () => happened, loadDb, saveSettings, resetSoul, saveSoul, loadSoul, app, guard, setMark, checkSoul, givePresent, switchSoul, soulFile, feed, backupNow, listBackups, restoreBackup, starterPlan, persOf, astraPrompt, cleanPersona, persFrom, styleText, callName, reactionGroup, personaFromPrompt, characterCard, chronoOf, PROPS_READY, moodOf, driftSoul, pickPastime, stateFor, bondAfterAbsence, quietNow, PASTIMES, PHRASES, CHARACTERS, phraseFor,
+export const internals = { daysTick, daysState, startTogether, episodesTick, widgetState, astraVoiceOff, seasonsTick, seasonsState, doorOpen, goalTick, deedsTick, errand, addReminder, nearTick, startChain, chainTick, stageStep, miniGame, visitOut, visitIn, nearState, heardYou, deedLog, sys: () => sys, soulfulTick, startScene, sceneTick, giveItem, answerOpinion, writeDiary, astraSync, saveCardImage, soulfulState, forYou, focused, media: () => media, talkNow, talkTime, whoText, startWatching, endWatching, watchTick, onGame, cheer, moveFor, lineFor, say, wakeTick, dozing, fan, getState, setSharedSoul, newLife, callBack, rulesTick, journeyTick, journeyState, applyLifeNote, noteLife, happened: () => happened, loadDb, saveSettings, resetSoul, saveSoul, loadSoul, app, guard, setMark, checkSoul, givePresent, switchSoul, soulFile, feed, backupNow, listBackups, restoreBackup, starterPlan, persOf, astraPrompt, cleanPersona, persFrom, styleText, callName, reactionGroup, personaFromPrompt, characterCard, chronoOf, PROPS_READY, moodOf, driftSoul, pickPastime, stateFor, bondAfterAbsence, quietNow, PASTIMES, PHRASES, CHARACTERS, phraseFor,
   standing, soul, soulNow, soulTick, diaryToday, spanText, PERSONALITIES, activity: () => activity, appKindOf, friendship, greetingKey, lifeBlock,
   writeLifeBlock, voiceTrigger, langOf, ACHIEVEMENTS, LEVELS, HOBBIES, GIFTS, totalsOf, lateHour, median };
 if (require.main === module) app.run();

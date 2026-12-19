@@ -10,7 +10,9 @@ export const FEATURES = {
   about: ["plans", "recall", "opinions", "media", "typing", "breaks", "late", "bedtime", "pc", "evening", "dayPlan", "focus"],
   body: ["ills", "selfCare"],
   near: ["routine", "chains", "startle", "backoff", "firstWeek", "aboutYou", "cards", "favSong", "guests", "theatre"],
-  year: ["seasons", "advent", "goals", "dreams", "capsule", "skill", "yearCard"]
+  year: ["seasons", "advent", "goals", "dreams", "capsule", "skill", "yearCard"],
+  // days.ts
+  days: ["brief", "dates", "episodes", "away", "together"]
 };
 export const FEATURE_IDS = Object.values(FEATURES).flat();
 export const featOn = (s, id) => s.feats?.[id] !== false;

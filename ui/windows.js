@@ -87,6 +87,9 @@ const SECTIONS = {
     shelf: { icon: "🗝️", feats: ["finds"], body: () => shelfCard(), note: () => `${(J().finds || []).filter((f) => f.name).length}/${(J().finds || []).length}` }
   },
   us: {
+    morning: { icon: "☀️", feats: ["brief", "away", "episodes"], body: () => morningCard(), note: () => (D().shikimori ? "Shikimori" : ""), dot: () => (D().newEps || []).length > 0 },
+    dates: { icon: "🎂", feats: ["dates"], body: () => datesCard(), note: () => `${(D().dates || []).length}` },
+    together: { icon: "🤝", feats: ["together"], body: () => togetherCard(), note: () => (D().work ? "●" : ""), dot: () => !!D().work },
     bond: { icon: "💞", feats: ["affection", "sulk"], body: () => bondCard(), note: () => esc(st.level?.name || "") },
     opinions: { icon: "🤔", feats: ["opinions", "media"], body: () => opinionsCard(), note: () => (Z().opinion ? T("tileAsks") : ""), dot: () => !!Z().opinion },
     habits: { icon: "🫖", feats: ["habits", "hobby"], body: () => habitsCard(), note: () => `${(Z().habits || []).length}` },
