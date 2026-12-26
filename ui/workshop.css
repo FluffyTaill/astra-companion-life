@@ -1,0 +1,33 @@
+/* Workshop follows the same soft dialog palette as the rest of Companion Life. */
+.workshop-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.workshop-head h2{margin-bottom:3px}
+.workshop-balance{padding:7px 12px;white-space:nowrap;background:var(--accent-soft);color:var(--accent-text,var(--text));border:1px solid var(--line);border-radius:12px;font-size:16px}
+.workshop p{line-height:1.55;margin:6px 0 14px}
+.workshop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:10px;margin:10px 0 18px;align-items:stretch}
+.workshop-grid article{display:flex;flex-direction:column;gap:7px;background:var(--raised);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:12px;min-width:0}
+.workshop-item-title{display:flex;gap:8px;align-items:center;font-size:14px}
+.workshop-item-title strong{margin-left:auto;color:var(--accent-text,var(--text))}
+.workshop-icon{display:inline-grid;place-items:center;min-width:36px;width:36px;height:36px;border-radius:12px;font-size:23px;background:var(--accent-soft)}
+.workshop-grid .btn{width:100%;margin-top:auto;white-space:normal;text-align:center;justify-content:center}
+.workshop-recipe p{margin:0}
+.workshop-ingredients{display:flex;flex-wrap:wrap;gap:5px}
+.workshop-ingredients>span{display:flex;align-items:center;flex-wrap:wrap;column-gap:4px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--field);font-size:11px;color:var(--text)}
+.workshop-ingredients .missing{border-color:var(--bad-border,var(--line2));background:var(--bad-bg,var(--field));color:var(--bad,var(--text))}
+.workshop-reward{color:var(--accent-text,var(--text));font-size:12px}
+.workshop-done{background:var(--ok-bg,var(--accent-soft));color:var(--ok,var(--text));border:1px solid var(--ok-border,var(--line));border-radius:8px;padding:7px;font-size:12px}
+.workshop-shelf p{margin:6px 0 12px}
+.workshop-decor{display:flex;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid var(--line);border-bottom:4px solid var(--line2);border-radius:12px;background:var(--field)}
+.workshop-decor article{display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:flex-start;flex:0 1 124px;text-align:center;font-size:12px}
+.workshop-decor .workshop-icon{width:56px;height:52px;font-size:34px;background:var(--accent-soft)}
+.workshop-decor .muted{font-size:11px}
+.workshop-effect{font-size:12px;line-height:1.5;border-left:3px solid var(--accent);border-radius:4px;padding:7px 8px;background:var(--field);color:var(--text);overflow-wrap:anywhere}
+.workshop-use{display:flex;flex-direction:column;gap:6px;min-width:0}
+.workshop-detail{padding:7px;border-radius:8px;background:var(--field);color:var(--text);font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.workshop-decor article{flex:1 1 190px;max-width:320px;align-items:stretch}
+.workshop-decor article>.workshop-icon{align-self:center}
+.workshop-decor article>.workshop-effect{text-align:left}
+.workshop-decor .workshop-use .btn{font-size:12px;white-space:normal}
+.workshop-auto{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raised);margin:10px 0 16px}
+.workshop .workshop-auto p{font-size:12px;margin:4px 0 0;line-height:1.45}
+.workshop-auto .btn{flex-shrink:0;min-width:94px}
+.workshop-auto .btn[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-text,var(--text))}

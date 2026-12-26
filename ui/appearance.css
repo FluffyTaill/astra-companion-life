@@ -1,0 +1,42 @@
+
+/* The theme is local to Companion Life. "astra" never overrides host variables. */
+:root[data-cl-theme="gothic"]{--cl-page:#100e14;--text:#f0e6ed;--muted:#b8a5b3;--card:#201820;--raised:#30232f;--cl-dialog:#271e29;--hover:#39263a;--line:#6244548c;--line2:#865a7299;--field:#181019;--accent:#c65391;--accent-soft:#c6539128;--accent-text:#f1b5d8;--accent2:#e46d9c;--on-accent:#fff;--backdrop:#080509aa;--toggle-off:#ffffff26;--knob:#e7d6df;--off:#ffffff26}
+:root[data-cl-theme="violet"]{--cl-page:#171326;--text:#f0edff;--muted:#b4aacd;--card:#242038;--raised:#332b49;--cl-dialog:#2c2640;--hover:#41345b;--line:#61548377;--line2:#7763a999;--field:#1c172f;--accent:#a38cff;--accent-soft:#a38cff26;--accent-text:#d8ceff;--accent2:#ee9bd5;--on-accent:#201632;--backdrop:#090617b0;--toggle-off:#ffffff26;--knob:#d7cdeb;--off:#ffffff26}
+:root[data-cl-theme="light"],:root[data-cl-theme="astra"][data-theme="light"]{--cl-page:#ece8ef;--text:#322b3d;--muted:#61586c;--card:#f4f0f7;--raised:#ebe5f0;--cl-dialog:#f2eef5;--hover:#e1d8e9;--line:#c3b9cd;--line2:#ab9eb8;--field:#e9e3ee;--accent:#7854ad;--accent-soft:#7854ad20;--accent-text:#573784;--accent2:#b34e84;--on-accent:#fff;--backdrop:#51446155;--toggle-off:#c4b9d0;--knob:#685979;--off:#d8cfe0;--ok:#26734d;--ok-bg:#dbece2;--ok-border:#a5c7b1;--warn-bg:#f1e6cc;--warn-border:#c9b88f;--bad:#9e355b;--bad-bg:#f3dce5;--bad-border:#d3a3b5}
+:root[data-cl-theme]:not([data-cl-theme="astra"]) body{background:var(--cl-page)}
+:root[data-cl-theme="light"] body{color-scheme:light}
+:root[data-cl-theme="gothic"] body,:root[data-cl-theme="violet"] body{color-scheme:dark}
+:root[data-cl-theme="light"] .badge{--c:hsl(var(--h,225) 65% 39%)}
+:root[data-cl-compact="true"] .tiles.menu{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:7px}
+:root[data-cl-compact="true"] .menu .tile{padding:8px 10px;gap:1px 8px;border-radius:12px}
+:root[data-cl-compact="true"] .menu .badge{width:34px;height:34px;border-radius:10px;font-size:18px}
+:root[data-cl-compact="true"] .menu .badge svg{width:20px;height:20px}
+:root[data-cl-compact="true"] .menu .tile-name{font-size:13px}
+:root[data-cl-compact="true"] .menu .tile-note{font-size:11px}
+
+/* Keep the same palette inside forms and popups even when Astra injects a conflicting host theme. */
+.win,.modal,.toast{color:var(--text);background:var(--cl-dialog,var(--raised))}
+.text,input.text,textarea.text,select.text{background:var(--field);color:var(--text);border-color:var(--line2)}
+.text::placeholder{color:var(--muted);opacity:.85}
+.win .muted,.modal .muted{color:var(--muted)}
+.win label,.modal label,.win .opt{color:var(--text)}
+:root[data-cl-theme="light"] .menu .tile,:root[data-cl-theme="astra"][data-theme="light"] .menu .tile{background:radial-gradient(130px 90px at 0 0,hsl(var(--h,225) 48% 75%/.14),transparent 75%),var(--card)}
+:root[data-cl-theme="light"] .menu .tile:hover,:root[data-cl-theme="astra"][data-theme="light"] .menu .tile:hover{transform:none;box-shadow:none;background:var(--hover);border-color:var(--line2)}
+:root[data-cl-theme="light"] .badge,:root[data-cl-theme="astra"][data-theme="light"] .badge{--c:hsl(var(--h,225) 48% 36%)}
+/* A compact relationship progression integrated into the existing bond panel. */
+.relationship-details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.relationship-details h2{margin:12px 0 8px}
+.relationship-stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:7px}
+.relationship-stages article{background:var(--raised);border:1px solid var(--line);padding:10px;border-radius:12px;color:var(--text)}
+.relationship-stages article.current{border-color:var(--accent);background:var(--accent-soft)}
+.relationship-stages article.locked{background:var(--field)}
+.relationship-stages article .row{justify-content:space-between;align-items:center;gap:6px}
+.relationship-stages article p{margin:6px 0 0;font-size:12px;line-height:1.45}
+.relationship-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:7px;margin:9px 0}
+.relationship-options .btn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;gap:5px;height:auto;padding:10px}
+.relationship-options .btn span{font-size:12px;line-height:1.35}
+.relationship-progress{display:grid;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:11px;padding:10px;margin:10px 0}
+.relationship-track{height:8px;overflow:hidden;border-radius:8px;background:var(--raised)}
+.relationship-track i{height:100%;display:block;background:var(--accent);border-radius:8px}
+.relationship-history{max-height:230px;overflow:auto}
+.relationship-details>p{font-size:12px;line-height:1.5}

@@ -1,0 +1,20 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const {internals:i}=require('../../dist/index.js');
+const day='2026-12-26';
+const s={life:'alive',energy:70,boredom:30,social:70,joy:50,bond:10,coins:100,finds:[],memories:[{text:'<первый вечер>',day:'2026-12-20'}],workshop:{rev:1,stock:{metal:3,thread:2,nature:1,light:5},credited:[],opened:[],crafted:Object.fromEntries(['box','moon','keepsake','charm','wreath','lantern','plush'].map(id=>[id,{day:'2026-12-25',count:1}]))}};
+let html='',toast='', W=i.workshopView(s,'ru',day,21),ctx;
+const esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ctx=vm.createContext({lang:'ru',st:{character:'avatar'},J:()=>({workshop:W}),esc,T:()=>n=>n+' 🪙',toast:t=>toast=t,render:()=>html=vm.runInContext('workshopCard()',ctx),refresh:async()=>{W=i.workshopView(s,'ru',day,21);html=vm.runInContext('workshopCard()',ctx)},call:async(n,p)=>{assert.equal(n,'workshopAction');assert.equal(p.character,'avatar');return i.workshopAction(s,p,day,21,'ru')}});
+vm.runInContext(fs.readFileSync('ui/workshop.js','utf8'),ctx);
+(async()=>{
+ html=vm.runInContext('workshopCard()',ctx);
+ assert.equal((html.match(/class="workshop-recipe/g)||[]).length,8);
+ assert.equal((html.match(/Постоянный эффект активен/g)||[]).length,8);
+ assert.equal((html.match(/data-workshop-use=/g)||[]).length,6);
+ assert(html.includes('aria-pressed="true" data-workshop-auto')); await vm.runInContext("runWorkshop('auto','auto',false)",ctx);assert(!W.automatic);assert(html.includes('aria-pressed="false" data-workshop-auto'));await vm.runInContext("runWorkshop('auto','auto',true)",ctx);assert(W.automatic);
+ s.workshop.used={box:{day:'2026-12-25',detail:'Материал',source:'auto',at:10}};W=i.workshopView(s,'ru',day,21);html=vm.runInContext('workshopCard()',ctx);assert(html.includes('Она использовала сама'));
+ await vm.runInContext("runWorkshop('use','box')",ctx);assert.equal(s.workshop.stock.nature,2);assert(toast.includes('+1'));assert(!html.includes('data-workshop-use="box"'));
+ await vm.runInContext("runWorkshop('use','moon')",ctx);assert.equal(s.boredom,10);assert(toast.includes('✦'));
+ await vm.runInContext("runWorkshop('use','keepsake')",ctx);assert.equal(s.social,80);assert.equal(toast,'<первый вечер>');assert(html.includes('&lt;первый вечер&gt;'));assert(!html.includes('data-workshop-use='));
+ console.log('PASS actual UI script renders all recipes, invokes backend, displays safe results and hides used daily buttons');
+})().catch(e=>{console.error(e);process.exit(1)});

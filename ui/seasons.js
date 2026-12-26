@@ -126,25 +126,26 @@ async function praise() {
 // ── her room ──
 const ROOM_SKY = { morning: ["#ffd9a0", "#ffeed6"], day: ["#8ec5ff", "#e3f2ff"], evening: ["#ff9a76", "#5b4b8a"], night: ["#141a3c", "#3b3470"] };
 const ROOM_DECOR = { winter: "❄️ 🎄 ❄️", spring: "🌸 🌷 🌸", summer: "☀️ 🌻 ☀️", autumn: "🍂 🍁 🍂" };
-function roomCard() {
+function roomCollectionCard() {
   const h = new Date().getHours(), part = h >= 5 && h < 11 ? "morning" : h >= 11 && h < 17 ? "day" : h >= 17 && h < 22 ? "evening" : "night", [a, b] = ROOM_SKY[part], dark = part === "night" || part === "evening";
   const gifts = (st.things || []).map((t) => [t.icon, t.name]), finds = (J().finds || []).filter((f) => f.name).map((f) => [f.icon, f.name]), cards = (N().cards || []).filter((c) => c.n).map((c) => [c.icon, c.title]);
+  const crafted = (J().workshop?.recipes || []).filter((r) => r.latest).map((r) => [r.icon, r.name]);
   const made = [Y().skill && [Y().skill.icon, Y().skill.name], N().guest && ["🚪", N().guest], Z().dayMood && [Z().dayMood.icon, Z().dayMood.name]].filter(Boolean);
   const shelf = (title, list) => (list.length ? `<div style="margin-top:14px"><div class="muted" style="margin-bottom:6px">${title}</div><div style="display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-radius:12px;background:rgba(127,127,127,.12);border-bottom:4px solid rgba(127,127,127,.3)">
     ${list.map(([i, n]) => `<span title="${esc(n)}" role="img" aria-label="${esc(n)}" style="font-size:28px;line-height:1.2">${i}</span>`).join("")}</div></div>` : "");
-  const all = gifts.length + finds.length + cards.length;
+  const all = gifts.length + finds.length + cards.length + crafted.length;
   return `<div class="card"><div class="muted" style="margin-bottom:12px">${T("roomHint")}</div>
     <div style="border-radius:16px;padding:18px;background:linear-gradient(160deg, ${a}, ${b});color:${dark ? "#fff" : "#222"};text-align:center">
       <div style="font-size:22px;letter-spacing:6px" aria-hidden="true">${ROOM_DECOR[Y().season?.id] || "✨ ✨ ✨"}</div>
       <div style="font-size:64px;line-height:1.3" aria-hidden="true">${T("faces")[moodKey()]}</div>
       <div style="font-weight:700">${[esc(st.persona?.herName || ""), N().routine ? `${N().routine.icon} ${esc(N().routine.name)}` : ""].filter(Boolean).join(" · ")}</div></div>
-    ${all ? "" : `<div class="muted" style="margin-top:12px">${T("roomEmpty")}</div>`}${shelf(T("roomParts").gifts, gifts)}${shelf(T("roomParts").finds, finds)}${shelf(T("roomParts").cards, cards)}${shelf(T("roomParts").made, made)}</div>`;
+    ${all ? "" : `<div class="muted" style="margin-top:12px">${T("roomEmpty")}</div>`}${shelf(T("roomParts").gifts, gifts)}${shelf(T("roomParts").finds, finds)}${shelf(T("roomParts").cards, cards)}${shelf(T("roomParts").made, made)}${shelf(workshopText().shelf, crafted)}</div>`;
 }
 
 // ── the year in one card ──
 function yearRows() {
   const F = Y().year || {}, R = T("yr");
-  return ["days", "hours", "pats", "fed", "music", "finds", "cards", "endings", "guests", "streak", "dreams"].filter((k) => F[k] > 0).map((k) => [Math.round(F[k]), R[k]]);
+  return ["days", "hours", "pats", "fed", "music", "finds", "cards", "guests", "streak", "dreams"].filter((k) => F[k] > 0).map((k) => [Math.round(F[k]), R[k]]);
 }
 function drawYear() {
   const F = Y().year || {}, W = 1080, H = 1350, c = document.createElement("canvas"), g = c.getContext("2d"), rows = yearRows().slice(0, 8);

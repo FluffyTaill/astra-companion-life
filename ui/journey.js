@@ -17,9 +17,12 @@ const JOURNEY_I18N = {
     s0: "Вспомни что-нибудь ваше", s1: "Где она прячется?", s2: "Позови её по имени", callName: (n) => (n ? `Позвать: ${n}` : "Позвать её"), cold: "Холодно… поищи ещё", newLife: "Начать новую жизнь", newLifeSure: "Прежняя останется в памяти, но привязанность начнётся с начала. Точно?",
     goneTitle: "Её больше нет", goneHint: "Это был хардкор. Можно начать новую жизнь, прежняя останется в списке.", returns: (n) => `Возвращалась ради тебя: ${n}`, past: "Прошлые жизни", pastLine: (p) => `до ${p.until} · дней вместе: ${p.days} · ${p.level}`,
     bondToday: (g, m) => `Сегодня привязанность выросла на ${g.toFixed(1)}. За день бывает до ${m}, и чем вы ближе, тем медленнее.`, herBd: "Её день рождения",
-    wTitle: "Свои фразы", wHint: "Напиши, что ей говорить и когда. Несколько строк – она выберет одну.", wNew: "+ Новая фраза", wEmpty: "Пока нет своих фраз.", wText: "Что сказать", wTextPh: "{name}, уже {time}! Пора пить чай.", wWhen: "Когда", wMore: "Дополнительные условия", wMood: "Её настроение", wAny: "любое", wHours: "Часы", wDays: "Дни", wApp: "Открыта программа", wAppPh: "например, chrome", wWeather: "Погода", wLevel: "Дружба не ниже", wDate: "Дата", wEvery: "Не чаще, чем раз в", wMin: "мин", wChance: "Вероятность", wQuiet: "Даже в тихие часы и в играх", wSave: "Сохранить", wTry: "▶ Услышать", wCancel: "Отмена", wDel: "Удалить", wEdit: "Изменить", wNeed: "Напиши хотя бы одну фразу", wVars: "Подстановки",
+    wTitle: "Конструктор реакций", wHint: "Свяжи событие со своей фразой и движением аватара. Всё работает без запросов к ИИ; несколько строк — случайная реплика.", wNew: "+ Новая реакция", wEmpty: "Пока нет своих реакций.", wText: "Что сказать", wTextPh: "{name}, уже {time}! Пора пить чай.", wWhen: "Когда", wMore: "Дополнительные условия", wMood: "Её настроение", wAny: "любое", wHours: "Часы", wDays: "Дни", wApp: "Открыта программа", wAppPh: "например, chrome", wWeather: "Погода", wLevel: "Дружба не ниже", wDate: "Дата", wEvery: "Не чаще, чем раз в", wMin: "мин", wChance: "Вероятность", wQuiet: "Даже в тихие часы и в играх", wSave: "Сохранить", wTry: "▶ Проверить", wCancel: "Отмена", wDel: "Удалить", wEdit: "Изменить", wNeed: "Напиши хотя бы одну фразу", wVars: "Подстановки",
     wDayNames: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], wMoods: { happy: "радостная", calm: "спокойная", bored: "скучает", lonely: "одиноко", sleepy: "сонная" }, wSky: { clear: "ясно", cloud: "облачно", rain: "дождь", snow: "снег", storm: "гроза" },
-    wEvents: { time: "Время от времени", arrive: "Первая встреча за день", back: "Я вернулся", pat: "Её погладили", feed: "Её покормили", present: "Ей подарили подарок", music: "Заиграла музыка", app: "Открыл программу", gameStart: "Начал играть", gameEnd: "Закончил играть", won: "Выиграл у неё в мини-игру", task: "Astra выполняет задачу", work90: "Полтора часа без перерыва", sick: "Она заболела", batteryLow: "Садится батарея", newDay: "Наступил новый день" },
+    wEvents: { time: "Время от времени", arrive: "Первая встреча за день", back: "Я вернулся", pat: "Её погладили", feed: "Её покормили", present: "Ей подарили подарок", music: "Заиграла музыка", app: "Открыл программу", gameStart: "Начал играть", gameEnd: "Закончил играть", gameWon: "Победа в CS2 / Dota 2", gameLost: "Поражение в CS2 / Dota 2", won: "Выиграл у неё в мини-игру", task: "Astra выполняет задачу", work90: "Полтора часа без перерыва", sick: "Она заболела", batteryLow: "Садится батарея", newDay: "Наступил новый день" },
+    wAnim: "Анимация текущей модели", wNoAnim: "Только фраза", wAnimRefresh: "Обновить список", wAnimLoading: "Читаю наборы анимаций…", wAnimUnavailable: "Не удалось прочитать список. Обнови или сохрани только фразу.", wAnimMissing: "Нет в наборе (фраза останется)", wAnimOther: "Назначено для другой модели", wAnimHint: "Движения выбираются из доступного набора, включая Anim Studio. Привязка отдельная для каждой модели. Если модель занята, будет только фраза.",
+    wAnimGameHint: "Для реакции во время игры разреши её в дополнительных условиях — «Даже в тихие часы и в играх».",
+    wAnimTestSent: "Фраза и команда анимации отправлены в Astra.", wAnimTestPhrase: "Фраза отправлена; проверь озвучку.", wAnimSkipped: "Фраза отправлена, но движение пропущено.", wAnimErrors: { stale: "Активная модель изменилась. Обнови список.", unknown: "Анимация отсутствует в текущем наборе или является системной.", busy: "Аватар занят, спит или выполняет другую анимацию.", commands: "Команды не активны. Проверь «Первые шаги».", quiet: "Сейчас выключены реплики, тихие часы, звонок или режим «Не мешать».", "no-text": "Напиши хотя бы одну фразу.", limit: "Достигнут предел количества правил или привязок.", error: "Не удалось выполнить действие." },
     wVarNames: { name: "имя", time: "время", day: "день недели", days: "дней вместе", level: "дружба", coins: "монеты", hunger: "голод", health: "здоровье", temp: "градусы", app: "программа" },
     cTitle: "Заменить её обычные фразы", cHint: "Выбери ситуацию и впиши свои варианты, по одному в строке. Половину времени она скажет их.",
     keyNames: { hum: "Напевает", phone: "В телефоне", think: "Задумалась", peek: "Выглядывает", yay: "Радуется", heart: "Шлёт сердечко", spin: "Кружится", shy: "Смущается", stretch: "Потягивается", sleepy: "Сонная", nap: "Засыпает", sigh: "Вздыхает", lonely: "Ей одиноко", call: "Зовёт тебя", snack: "Перекусывает", pat: "Её гладят", back: "Ты вернулся", backLong: "Тебя долго не было", missed: "Не было несколько дней", morning: "Доброе утро", late: "Поздно ночью", lateDeep: "Глубокая ночь", break: "Пора отдохнуть", typingLong: "Долго печатаешь", stuck: "Застрял", gameEnd: "После игры", question: "Задаёт вопрос", musicLike: "Нравится музыка", affection: "Тёплые слова", hungry: "Голодная", monday: "Понедельник", friday: "Пятница", weekend: "Выходные", dream: "Рассказывает сон", water: "Выпей воды", eyes: "Отдых глазам", praised: "Её похвалили", hurt: "Её обидели", fed: "Её покормили", fedLove: "Любимая еда", full: "Наелась", sick: "Ей нехорошо", present: "Получила подарок", sulk: "Дуется", sulkMakeup: "Помирились", levelUp: "Новый уровень дружбы", musingHappy: "Мысли: радость", musingCalm: "Мысли: покой", musingBored: "Мысли: скука", musingLonely: "Мысли: одиночество", musingSleepy: "Мысли: сонливость", spirit: "Когда она дух" }
@@ -39,9 +42,12 @@ const JOURNEY_I18N = {
     s0: "Remember something of yours", s1: "Where is she hiding?", s2: "Call her name", callName: (n) => (n ? `Call: ${n}` : "Call her"), cold: "Cold… try elsewhere", newLife: "Begin a new life", newLifeSure: "The old one stays in memory, but attachment starts over. Sure?",
     goneTitle: "She is gone", goneHint: "This was hardcore. You can begin a new life; the old one stays on the list.", returns: (n) => `Came back for you: ${n}`, past: "Past lives", pastLine: (p) => `until ${p.until} · days together: ${p.days} · ${p.level}`,
     bondToday: (g, m) => `Attachment grew by ${g.toFixed(1)} today. Up to ${m} a day, and slower the closer you are.`, herBd: "Her birthday",
-    wTitle: "Your own words", wHint: "Write what she says and when. Several lines: she picks one.", wNew: "+ New phrase", wEmpty: "No phrases of your own yet.", wText: "What to say", wTextPh: "{name}, it's {time}! Time for tea.", wWhen: "When", wMore: "More conditions", wMood: "Her mood", wAny: "any", wHours: "Hours", wDays: "Days", wApp: "Program open", wAppPh: "e.g. chrome", wWeather: "Weather", wLevel: "Friendship at least", wDate: "Date", wEvery: "At most once in", wMin: "min", wChance: "Chance", wQuiet: "Even in quiet hours and games", wSave: "Save", wTry: "▶ Hear it", wCancel: "Cancel", wDel: "Delete", wEdit: "Edit", wNeed: "Write at least one phrase", wVars: "Fill-ins",
+    wTitle: "Reaction builder", wHint: "Link an event to your own phrase and an avatar movement. No AI request needed; several lines pick a random phrase.", wNew: "+ New reaction", wEmpty: "No reactions of your own yet.", wText: "What to say", wTextPh: "{name}, it's {time}! Time for tea.", wWhen: "When", wMore: "More conditions", wMood: "Her mood", wAny: "any", wHours: "Hours", wDays: "Days", wApp: "Program open", wAppPh: "e.g. chrome", wWeather: "Weather", wLevel: "Friendship at least", wDate: "Date", wEvery: "At most once in", wMin: "min", wChance: "Chance", wQuiet: "Even in quiet hours and games", wSave: "Save", wTry: "▶ Test", wCancel: "Cancel", wDel: "Delete", wEdit: "Edit", wNeed: "Write at least one phrase", wVars: "Fill-ins",
     wDayNames: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"], wMoods: { happy: "happy", calm: "calm", bored: "bored", lonely: "lonely", sleepy: "sleepy" }, wSky: { clear: "clear", cloud: "cloudy", rain: "rain", snow: "snow", storm: "storm" },
-    wEvents: { time: "Now and then", arrive: "First meeting of the day", back: "I came back", pat: "She is patted", feed: "She is fed", present: "She gets a present", music: "Music starts", app: "I open a program", gameStart: "I start a game", gameEnd: "I finish a game", won: "I win her little game", task: "Astra is doing a task", work90: "Ninety minutes without a break", sick: "She falls ill", batteryLow: "Battery is low", newDay: "A new day begins" },
+    wEvents: { time: "Now and then", arrive: "First meeting of the day", back: "I came back", pat: "She is patted", feed: "She is fed", present: "She gets a present", music: "Music starts", app: "I open a program", gameStart: "I start a game", gameEnd: "I finish a game", gameWon: "Win in CS2 / Dota 2", gameLost: "Loss in CS2 / Dota 2", won: "I win her little game", task: "Astra is doing a task", work90: "Ninety minutes without a break", sick: "She falls ill", batteryLow: "Battery is low", newDay: "A new day begins" },
+    wAnim: "Current model's animation", wNoAnim: "Phrase only", wAnimRefresh: "Refresh list", wAnimLoading: "Reading animation packs…", wAnimUnavailable: "Couldn't read the list. Refresh or save the phrase only.", wAnimMissing: "Missing from pack (phrase remains)", wAnimOther: "Assigned to another model", wAnimHint: "Choose an available motion, including Anim Studio. Each model gets its own binding. A busy model will only say the phrase.",
+    wAnimGameHint: "For reactions during a game, enable «Even in quiet hours and games» in More conditions.",
+    wAnimTestSent: "Phrase and animation command sent to Astra.", wAnimTestPhrase: "Phrase sent; check the voice.", wAnimSkipped: "Phrase sent, but the motion was skipped.", wAnimErrors: { stale: "The active model changed. Refresh the list.", unknown: "Animation is missing from this pack or is a system state.", busy: "Avatar is busy, asleep or performing another motion.", commands: "Commands are inactive. Check First steps.", quiet: "Speech is disabled, quiet hours, a call or Do not disturb is active.", "no-text": "Write at least one phrase.", limit: "Rule or binding limit reached.", error: "Couldn't carry out the action." },
     wVarNames: { name: "name", time: "time", day: "weekday", days: "days together", level: "friendship", coins: "coins", hunger: "hunger", health: "health", temp: "degrees", app: "program" },
     cTitle: "Replace her usual phrases", cHint: "Pick a situation and write your own lines, one per line. She'll use them half the time.", keyNames: {}
   }
@@ -139,9 +145,59 @@ function careCard() {
 
 // ── your own words ──
 let draft = null; // the rule being written
+let reactionDiag = null, reactionDiagLoading = false, reactionDiagSeq = 0, reactionBusy = false;
+function reactionState(rule, character) { return rule.animations?.find(a => a.character === character)?.state || ""; }
+async function refreshReactionDiagnostic() {
+  const seq = ++reactionDiagSeq;
+  reactionDiagLoading = true; render();
+  try {
+    const d = await call("animationDiagnostic");
+    if (seq !== reactionDiagSeq) return;
+    reactionDiag = d;
+    if (draft && draft.animationCharacter !== d.character) {
+      if (draft.animationChanged) toast(T("wAnimErrors").stale);
+      draft.animationCharacter = d.character;
+      draft.animationState = reactionState(draft, d.character);
+      draft.animationChanged = false;
+    }
+  } catch { if (seq === reactionDiagSeq) reactionDiag = null; }
+  finally { if (seq === reactionDiagSeq) { reactionDiagLoading = false; if (win === "words") render(); } }
+}
+function reactionBindingForm(d) {
+  const diag = reactionDiag, name = d.animationState || "", available = diag?.states?.filter(x => x.testable) || [];
+  const valid = available.some(x => x.state === name);
+  return `<div class="jc-line" style="margin-top:12px;padding:8px 0">
+    <div class="row" style="justify-content:space-between"><strong>${T("wAnim")}</strong><button class="btn" onclick="refreshReactionDiagnostic()" ${reactionBusy || reactionDiagLoading ? "disabled" : ""}>${T("wAnimRefresh")}</button></div>
+    ${reactionDiagLoading ? `<div class="muted">${T("wAnimLoading")}</div>` : !diag?.character ? `<div class="muted">${T("wAnimUnavailable")}</div>` :
+       `<label class="muted" for="reaction-animation">${esc(diag.character)}</label>
+       <select class="text" id="reaction-animation" onchange="selectReactionAnimation(this.value)" ${reactionBusy ? "disabled" : ""}>
+       <option value="" ${!name ? "selected" : ""}>${T("wNoAnim")}</option>
+       ${name && !valid ? `<option value="${esc(name)}" selected disabled>${esc(name)} · ${T("wAnimMissing")}</option>` : ""}
+       ${available.map(a => `<option value="${esc(a.state)}" ${a.state === name ? "selected" : ""}>${esc(a.state + " · " + a.source.join(", "))}</option>`).join("")}</select>`}
+    <div class="muted" style="margin-top:5px">${T("wAnimHint")}</div>
+    ${["gameStart", "gameWon", "gameLost"].includes(d.event) && !d.quiet ? `<div class="muted" style="margin-top:5px">${T("wAnimGameHint")}</div>` : ""}
+    </div>`;
+}
+function selectReactionAnimation(state) {
+  if (!draft || !reactionDiag?.character || reactionDiagLoading) return;
+  draft.animationCharacter = reactionDiag.character;
+  draft.animationState = state;
+  draft.animationChanged = true;
+}
+function reactionRequest(d) {
+  return { rule: { ...d, level: Number(d.level) }, character: d.animationCharacter, ...(d.animationChanged ? { animation: { character: d.animationCharacter, state: d.animationState } } : {}) };
+}
+function reactionError(e) {
+  const errors = T("wAnimErrors"), msg = String(e?.message || e || "");
+  return Object.keys(errors).map(k => msg.includes(k) ? errors[k] : "").find(Boolean) || errors.error;
+}
 const emptyRule = () => ({ texts: "", event: "time", mood: "", from: "", to: "", days: [], app: "", weather: "", level: 0, date: "", every: 120, chance: 100, quiet: false, on: true });
 function ruleLine(r) {
-  const W = T("wEvents"), bits = [W[r.event]];
+  const W = T("wEvents"), bits = [W[r.event] || r.event];
+  const character = reactionDiag?.character || st.character;
+  const state = reactionState(r, character);
+  if (state) bits.push("↝ " + esc(state));
+  else if (r.animations?.length) bits.push(T("wAnimOther"));
   if (r.mood) bits.push(T("wMoods")[r.mood]);
   if (r.from !== r.to) bits.push(`${r.from}:00–${r.to}:00`);
   if (r.days.length) bits.push(r.days.map((d) => T("wDayNames")[d]).join(" "));
@@ -169,6 +225,7 @@ function ruleForm() {
     <div class="row" style="margin:6px 0 12px"><span class="muted">${T("wVars")}:</span>${Object.entries(T("wVarNames")).map(([k, n]) => `<span class="chip" onclick="addVar('${k}')">${esc(n)}</span>`).join("")}</div>
     <div class="opts"><div class="opt">${T("wWhen")} ${sel("event", T("wEvents")).replace('onchange="draft.event = this.value"', 'onchange="setEvent(this.value)"')}</div>
       <div class="opt">${T("wApp")} <input class="text" style="width:150px" value="${esc(d.app)}" placeholder="${esc(T("wAppPh"))}" oninput="${set("app")}"></div></div>
+    ${reactionBindingForm(d)}
     <details ${d.open ? "open" : ""} ontoggle="draft && (draft.open = this.open)" style="margin-top:12px"><summary class="muted">${T("wMore")}</summary><div class="opts" style="margin-top:10px">
       <div class="opt">${T("wHours")} ${num("from", 0, 23)} – ${num("to", 0, 24)}</div>
       <div class="opt">${T("wDays")} ${[1, 2, 3, 4, 5, 6, 0].map((i) => `<span class="chip ${d.days.includes(i) ? "on" : ""}" onclick="toggleDay(${i})">${T("wDayNames")[i]}</span>`).join("")}</div>
@@ -177,11 +234,14 @@ function ruleForm() {
       <div class="opt">${T("wDate")} <input class="text" style="width:80px" value="${esc(d.date)}" placeholder="12-31" oninput="${set("date")}"></div>
       <div class="opt">${T("wEvery")} ${num("every", 1, 10080, 80)} ${T("wMin")}</div><div class="opt">${T("wChance")} ${num("chance", 1, 100)} %</div>
       <div class="opt"><div class="switch ${d.quiet ? "on" : ""}" onclick="draft.quiet = !draft.quiet; render()"></div>${T("wQuiet")}</div></div></details>
-    <div class="row" style="margin-top:14px;justify-content:flex-end">${d.id ? `<button class="btn danger" onclick="removeRule()">${T("wDel")}</button>` : ""}<button class="btn" onclick="draft = null; render()">${T("wCancel")}</button><button class="btn" onclick="hearRule()">${T("wTry")}</button><button class="btn primary" onclick="saveRule()">${T("wSave")}</button></div></div>`;
+    <div class="row" style="margin-top:14px;justify-content:flex-end">${d.id ? `<button class="btn danger" onclick="removeRule()">${T("wDel")}</button>` : ""}<button class="btn" onclick="draft = null; render()">${T("wCancel")}</button><button class="btn" onclick="hearRule()" ${reactionBusy ? "disabled" : ""}>${T("wTry")}</button><button class="btn primary" onclick="saveRule()" ${reactionBusy ? "disabled" : ""}>${T("wSave")}</button></div></div>`;
 }
 function editRule(id) {
   const r = (st.soul?.rules || []).find((x) => x.id === id);
   draft = r ? { ...r, texts: r.texts.join("\n"), from: r.from === r.to ? "" : r.from, to: r.from === r.to ? "" : r.to, days: [...r.days], open: !!(r.mood || r.days.length || r.weather || r.level || r.date || r.from !== r.to || r.chance < 100 || r.quiet) } : emptyRule();
+  draft.animationCharacter = reactionDiag?.character || st.character || "";
+  draft.animationState = reactionState(draft, draft.animationCharacter);
+  draft.animationChanged = false;
   render();
   document.getElementById("wText")?.focus();
 }
@@ -205,14 +265,25 @@ function toggleDay(i) {
 }
 async function saveRule() {
   if (!draft.texts.trim()) return toast(T("wNeed"));
-  await call("saveRule", { rule: { ...draft, level: Number(draft.level) } });
-  draft = null;
-  await refresh();
+  if (reactionBusy) return;
+  reactionBusy = true; render();
+  try {
+    await call("saveRule", reactionRequest(draft));
+    draft = null;
+    await refresh();
+  } catch (e) { toast(reactionError(e)); }
+  finally { reactionBusy = false; render(); }
 }
 async function hearRule() {
   if (!draft.texts.trim()) return toast(T("wNeed"));
-  const text = await call("tryRule", { rule: draft });
-  if (text) toast(text);
+  if (reactionBusy) return;
+  reactionBusy = true; render();
+  try {
+    const r = await call("testReaction", reactionRequest(draft));
+    if (!r?.ok) toast(T("wAnimErrors")[r?.note] || T("wAnimErrors").error);
+    else toast(r.animation === "sent" ? T("wAnimTestSent") : r.animation === "none" ? T("wAnimTestPhrase") : T("wAnimSkipped") + " " + (T("wAnimErrors")[r.animation] || ""));
+  } catch (e) { toast(reactionError(e)); }
+  finally { reactionBusy = false; render(); }
 }
 async function removeRule() {
   await call("deleteRule", { id: draft.id });

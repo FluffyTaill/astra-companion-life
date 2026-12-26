@@ -3,9 +3,9 @@
 // Loaded before app.js, like soulful.js.
 const NEAR_I18N = {
   ru: {
-    ntiles: { deeds: "Её дела на ПК", remind: "Напоминания", about: "Анкета о тебе", cards: "Карточки моментов", theatre: "Театр", guests: "Гости" },
+    ntiles: { deeds: "Её дела на ПК", remind: "Напоминания", about: "Анкета о тебе", cards: "Карточки моментов", guests: "Гости" },
     nf: { routine: "Распорядок дня", chains: "Цепочки движений", startle: "Реакции: громкий звук, обида", backoff: "Говорит реже, если не отвечаешь", firstWeek: "Первая неделя знакомства", aboutYou: "Слова из анкеты о тебе",
-      cards: "Карточки моментов", favSong: "Любимая песня", guests: "Гости", theatre: "Театр" },
+      cards: "Карточки моментов", favSong: "Любимая песня", guests: "Гости" },
     nearGroup: "Рядом с тобой", busyNow: "По распорядку",
     deedsHint: "То, что она делает на компьютере сама. Всё выключено, пока ты не включишь.", deedsAsk: "Попроси её", deedsAskHint: "Это она делает только по твоей кнопке. То же можно попросить в чате Astra.",
     d: { musicCall: "Ставит музыку на паузу, когда ты в звонке, и возвращает после", musicNight: "Ночью делает музыку чуть тише (один раз)", screenOff: "Гасит экран, когда тебя долго нет", notes: "Оставляет записку-уведомление, если тебя нет 40 минут",
@@ -27,9 +27,9 @@ const NEAR_I18N = {
     chainsTitle: "Маленькие дела", chainsHint: "Несколько движений подряд, без слов. Раз в несколько часов она делает их сама.", chainNo: "В её наборе нет таких движений", chainBusy: "Сейчас не может"
   },
   en: {
-    ntiles: { deeds: "Her deeds on the PC", remind: "Reminders", about: "About you", cards: "Cards of moments", theatre: "Theatre", guests: "Guests" },
+    ntiles: { deeds: "Her deeds on the PC", remind: "Reminders", about: "About you", cards: "Cards of moments", guests: "Guests" },
     nf: { routine: "A day by the clock", chains: "Chains of movements", startle: "Reactions: a loud sound, a sulk", backoff: "Talks less when unanswered", firstWeek: "The first week", aboutYou: "Words from what she knows of you",
-      cards: "Cards of moments", favSong: "Her favourite song", guests: "Guests", theatre: "Theatre" },
+      cards: "Cards of moments", favSong: "Her favourite song", guests: "Guests" },
     nearGroup: "Being near", busyNow: "By her clock",
     deedsHint: "What she does on the computer by herself. All of it is off until you switch it on.", deedsAsk: "Ask her", deedsAskHint: "These she does only at your button. You can ask for the same in Astra's chat.",
     d: { musicCall: "Pauses the music while you are on a call, and brings it back after", musicNight: "Turns the music down a little at night (once)", screenOff: "Turns the screen off when you are long away", notes: "Leaves a note as a notice when you are away for 40 minutes",
@@ -175,13 +175,30 @@ function miniCard() {
   return `<div class="card"><h2>${T("miniTitle")}</h2><div class="muted" style="margin-bottom:10px">${T("miniHint")(Math.max(0, N().miniLeft ?? 10))}</div>
     <div class="row">${Object.keys(T("rps")).map((k) => `<button class="btn" onclick="mini('rps', '${k}')">${T("rps")[k]}</button>`).join("")}</div>
     <div class="row" style="margin-top:8px"><button class="btn" onclick="mini('dice')">${T("mDice")}</button><button class="btn" onclick="mini('coin', 'heads')">${T("mHeads")}</button><button class="btn" onclick="mini('coin', 'tails')">${T("mTails")}</button></div>
-    <div class="row" style="margin-top:8px"><button class="btn" onclick="mini('guess')">${T("mGuess")}</button><input class="text" id="guessN" type="number" min="1" max="10" style="width:80px" aria-label="${T("mGuess")}"><button class="btn" onclick="mini('guess', Number(val('guessN')))">${T("mGuessGo")}</button></div>
+    <form class="row" style="margin-top:8px" onsubmit="submitGuess(event)">
+      <button type="button" class="btn" onclick="mini('guess')">${T("mGuess")}</button>
+      <input class="text" id="guessN" type="number" min="1" max="10" step="1" required style="width:80px" aria-label="${T("mGuess")}">
+      <button type="submit" class="btn">${T("mGuessGo")}</button>
+    </form>
     ${miniSaid ? `<div class="jc-say" style="margin-top:12px" aria-live="polite">${esc(miniSaid)}</div>` : ""}</div>`;
 }
+function submitGuess(event) {
+  event.preventDefault();
+  const field = document.getElementById("guessN");
+  if (field?.reportValidity()) mini("guess", field.valueAsNumber);
+}
+let miniBusy = false;
 async function mini(kind, move) {
-  const r = await call("mini", { kind, move });
-  miniSaid = r.ok ? r.line + (r.coins ? T("mCoins")(r.coins) : "") : T("notNow");
-  await refresh();
+  if (miniBusy) return;
+  miniBusy = true;
+  try {
+    const r = await call("mini", { kind, move });
+    miniSaid = r.ok ? r.line + (r.coins ? T("mCoins")(r.coins) : "") : (T("pointerFail")[r.note] || T("notNow"));
+    await refresh();
+    if (kind === "guess" && r.ok && ["start", "resume", "higher", "lower", "invalid"].includes(r.answer))
+      document.getElementById("guessN")?.focus();
+  } catch { toast(T("notNow")); }
+  finally { miniBusy = false; }
 }
 
 // ── chains (in the window of the scenes) ──

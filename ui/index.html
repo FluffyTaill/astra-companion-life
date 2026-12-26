@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="http://astra-plugin.localhost/bridge/astra-bridge.js"></script>
 <title>Companion Life</title>
+<link rel="stylesheet" href="hide-game.css">
 <style>
 /* Colours come from Astra's own theme: the bridge loads theme/variables.css and sets data-theme
    (light / dark) and the user's accent on <html>, and sends them again on every switch, so the
@@ -36,7 +37,7 @@ h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-b
 .btn{border:1px solid var(--line);border-radius:10px;padding:9px 14px;background:var(--raised);color:var(--text);cursor:pointer;font-weight:600;font-size:13px}
 .btn:hover{background:var(--hover)}
 .btn.primary{background:var(--accent);border-color:transparent;color:var(--on-accent)}
-.btn.primary:hover{background:var(--color-accent-hover,var(--accent))}
+.btn.primary:hover{background:var(--accent);filter:brightness(1.06)}
 .btn.apply{background:var(--ok);border-color:transparent;color:#fff}
 .btn.apply.dirty{animation:pulse 1.4s infinite}
 .btn.danger{color:var(--bad)}
@@ -73,20 +74,20 @@ h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-b
 .chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-text)}
 .switch{position:relative;width:36px;height:20px;border-radius:999px;background:var(--toggle-off);cursor:pointer;flex:none;transition:.15s}
 .switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--knob);transition:.15s}
-.switch.on{background:var(--color-toggle-on,var(--accent))}
+.switch.on{background:var(--accent)}
 .switch.on::after{left:19px;background:#fff}
 .switch.disabled{opacity:.4;cursor:not-allowed}
 input[type=range]{accent-color:var(--accent);width:120px}
 .empty{text-align:center;color:var(--muted);padding:34px 10px}
 .modal-bg{position:fixed;inset:0;background:var(--backdrop);display:flex;align-items:center;justify-content:center;z-index:50}
-.modal{background:var(--color-surface-raised,#161a24);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(520px,92vw);max-height:86vh;overflow:auto}
+.modal{background:var(--cl-dialog,var(--raised));border:1px solid var(--line);border-radius:16px;padding:20px;width:min(520px,92vw);max-height:86vh;overflow:auto}
 .modal h3{margin:0 0 12px}
 .modal label{display:flex;align-items:center;gap:8px;margin:7px 0}
 .text{background:var(--field);border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:9px 11px;width:100%}
 details summary{cursor:pointer;font-weight:700}
 details p,details li{color:var(--muted);line-height:1.55}
-a{color:var(--color-link,var(--accent-text))}
-.toast{position:fixed;right:20px;bottom:20px;background:var(--color-surface-raised,#1b2130);color:var(--text);border:1px solid var(--line);padding:11px 14px;border-radius:12px;max-width:380px;z-index:60}
+a{color:var(--accent-text)}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--cl-dialog,var(--raised));color:var(--text);border:1px solid var(--line);padding:11px 14px;border-radius:12px;max-width:380px;z-index:60}
 .jc-bad{border-color:var(--bad-border);background:var(--bad-bg)}
 .jc-spirit{border-color:var(--accent);background:linear-gradient(160deg,var(--accent-soft),var(--card) 60%)}
 .jc-steps{display:flex;gap:8px;margin-bottom:10px}
@@ -163,7 +164,7 @@ a{color:var(--color-link,var(--accent-text))}
 @keyframes dot{70%{box-shadow:0 0 0 7px hsl(335 90% 65%/0)}100%{box-shadow:0 0 0 0 hsl(335 90% 65%/0)}}
 body.locked{overflow:hidden}
 .win-bg{position:fixed;inset:0;background:var(--backdrop);display:flex;align-items:center;justify-content:center;padding:20px;z-index:40}
-.win{display:flex;flex-direction:column;width:min(820px,100%);max-height:100%;background:var(--color-surface-raised,#161a24);border:1px solid var(--line2);border-radius:18px;outline:none}
+.win{display:flex;flex-direction:column;width:min(820px,100%);max-height:100%;background:var(--cl-dialog,var(--raised));border:1px solid var(--line2);border-radius:18px;outline:none}
 .win-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 14px 12px 20px;border-bottom:1px solid var(--line);font-size:17px;font-weight:800}
 .win-body{overflow:auto;padding:18px 20px 20px;overscroll-behavior:contain}
 .win .card{background:none;border:0;border-radius:0;padding:0;margin:0 0 22px}
@@ -176,16 +177,25 @@ body.locked{overflow:hidden}
 .ach div{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}
 @media (max-width:600px){.win-bg{padding:0;align-items:flex-end}.win{border-radius:18px 18px 0 0;max-height:92%}.tiles{grid-template-columns:repeat(auto-fill,minmax(145px,1fr))}}
 </style>
+<link rel="stylesheet" href="appearance.css">
+<link rel="stylesheet" href="workshop.css">
+<link rel="stylesheet" href="room.css">
 </head>
 <body>
 <div class="wrap" id="root">…</div>
 <div id="toast" class="toast" style="display:none"></div>
+<dialog class="hg-dialog" id="hide-dialog" aria-label="Hide and Seek"></dialog>
+<script src="hide-game.js"></script>
+<script src="appearance.js"></script>
 <script src="icons.js"></script>
 <script src="journey.js"></script>
+<script src="workshop.js"></script>
 <script src="windows.js"></script>
 <script src="soulful.js"></script>
 <script src="near.js"></script>
 <script src="seasons.js"></script>
+<script src="room-art.js"></script>
+<script src="room.js"></script>
 <script src="days.js"></script>
 <script src="app.js"></script>
 </body>

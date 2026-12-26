@@ -51,6 +51,7 @@ async function load() {
   if (ctx.preview) s = SAMPLE;
   else try {
     s = await window.astra.callBackend("widgetState", {});
+    if (typeof applyAppearance === "function") applyAppearance(s?.appearance);
     if (note === WT.ru.lost || note === WT.en.lost) note = "";
   } catch {
     note = L().lost;

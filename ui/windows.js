@@ -8,8 +8,8 @@ const WINDOWS_I18N = {
     bars: { full: "Сытость", energy: "Бодрость", health: "Здоровье", joy: "Радость", social: "Общение", busy: "Занятость", bond: "Привязанность" },
     offNow: "Сейчас она не живёт своей жизнью.", turnOn: "Включить", wants: "Хочет", doingNow: "Сейчас", stepsLeft: "Осталось несколько шагов, чтобы она могла двигаться и говорить.", stepsGo: "Настроить",
     quick: { feed: "Покормить", play: "Поиграть", talk: "Заведи разговор", watch: "Смотреть вместе" }, groups: { her: "С ней", us: "Вы вместе", set: "Настройки" },
-    tiles: { today: "Сегодня у неё", feed: "Покормить", presents: "Подарки", play: "Мини-игры", story: "Её история", dream: "Общая мечта", shelf: "Полка находок", watch: "Смотреть вместе", bond: "Отношения", ach: "Достижения", gifts: "Шкатулка", memory: "Что она помнит", diary: "Дневник", stats: "Итоги", album: "Фотоальбом",
-      talk: "Заводит разговор", eyes: "Смотрит на экран", fan: "Болеет в играх", words: "Свои фразы", phrases: "Её обычные фразы", character: "Характер", persona: "Личность", when: "Когда говорить", notice: "Что замечает", day: "Твой день", care: "Забота и запасы", moves: "Анимации", backup: "Копии", share: "Поделиться", setup: "Первые шаги" },
+    tiles: { today: "Сегодня у неё", feed: "Покормить", presents: "Подарки", play: "Мини-игры", story: "Её история", dream: "Общая мечта", shelf: "Полка находок", workshop: "Мастерская", watch: "Смотреть вместе", bond: "Отношения", ach: "Достижения", gifts: "Шкатулка", memory: "Что она помнит", diary: "Дневник", stats: "Итоги", album: "Фотоальбом",
+      talk: "Заводит разговор", eyes: "Смотрит на экран", fan: "Болеет в играх", words: "Конструктор реакций", phrases: "Её обычные фразы", character: "Характер", persona: "Личность", when: "Когда говорить", notice: "Что замечает", day: "Твой день", care: "Забота и запасы", moves: "Анимации", appearance: "Оформление", backup: "Копии", share: "Поделиться", setup: "Первые шаги" },
     tileAsks: "ждёт ответа", tileChapter: "новая глава", on: "включено", off: "выключено", tileLeft: (n) => `ещё ${n} мин`,
     achHow: "Открываются сами, пока вы вместе.", giftsHow: "Стихи, письма и секреты, которые она тебе оставила.",
     talkHint: "Она сама начинает разговор через ИИ Astra: о твоих планах, игре, работе или о своём. Говорит в характере из «Личности» и не повторяется.", talkPaces: { off: "Никогда", rare: "Редко, до 3 раз в день", normal: "Иногда, до 6 раз", often: "Часто, до 12 раз" }, talkCost: "Каждый разговор тратит запрос к ИИ Astra.",
@@ -26,8 +26,8 @@ const WINDOWS_I18N = {
     bars: { full: "Fed", energy: "Energy", health: "Health", joy: "Joy", social: "Company", busy: "Busy", bond: "Attachment" },
     offNow: "She is not living her own life now.", turnOn: "Turn on", wants: "Wants", doingNow: "Now", stepsLeft: "A few steps are left before she can move and talk.", stepsGo: "Set up",
     quick: { feed: "Feed", play: "Play", talk: "Start a talk", watch: "Watch together" }, groups: { her: "With her", us: "You two", set: "Settings" },
-    tiles: { today: "Today with her", feed: "Feed her", presents: "Presents", play: "Little games", story: "Her story", dream: "A dream for two", shelf: "Shelf of finds", watch: "Watch together", bond: "Relationship", ach: "Achievements", gifts: "Gift box", memory: "What she remembers", diary: "Diary", stats: "Totals", album: "Photo album",
-      talk: "Starts talks", eyes: "Looks at the screen", fan: "Cheers in games", words: "Your own phrases", phrases: "Her usual phrases", character: "Character", persona: "Personality", when: "When to talk", notice: "What she notices", day: "Your day", care: "Care and supplies", moves: "Animations", backup: "Backups", share: "Share", setup: "First steps" },
+    tiles: { today: "Today with her", feed: "Feed her", presents: "Presents", play: "Little games", story: "Her story", dream: "A dream for two", shelf: "Shelf of finds", workshop: "Workshop", watch: "Watch together", bond: "Relationship", ach: "Achievements", gifts: "Gift box", memory: "What she remembers", diary: "Diary", stats: "Totals", album: "Photo album",
+      talk: "Starts talks", eyes: "Looks at the screen", fan: "Cheers in games", words: "Reaction builder", phrases: "Her usual phrases", character: "Character", persona: "Personality", when: "When to talk", notice: "What she notices", day: "Your day", care: "Care and supplies", moves: "Animations", appearance: "Appearance", backup: "Backups", share: "Share", setup: "First steps" },
     tileAsks: "waits for an answer", tileChapter: "a new chapter", on: "on", off: "off", tileLeft: (n) => `${n} min left`,
     achHow: "They reveal themselves while you are together.", giftsHow: "Poems, letters and secrets she left for you.",
     talkHint: "She begins a talk herself through Astra's AI: about your plans, a game, your work, or something of her own. She talks in the character from “Personality” and does not repeat herself.", talkPaces: { off: "Never", rare: "Rarely, up to 3 a day", normal: "Sometimes, up to 6", often: "Often, up to 12" }, talkCost: "Every talk takes one request to Astra's AI.",
@@ -49,14 +49,14 @@ function needsPanel() {
   const S = st.soul || {}, N = S.now || {}, j = J(), mood = moodKey(), dead = mood === "spirit";
   const v = { full: 100 - (N.hunger ?? st.hunger ?? 0), energy: N.energy, health: N.health ?? st.health, joy: N.joy, social: N.social, busy: 100 - (N.boredom ?? 0), bond: N.bond };
   const bar = (k) => `<div class="nd ${k !== "bond" && (v[k] ?? 100) < 25 ? "low" : ""}" style="--h:${ICON_HUE[`n_${k}`]}"><span class="nd-name">${iconSvg(`n_${k}`)}${T("bars")[k]}</span><b>${Math.round(v[k] ?? 0)}</b><i><u style="width:${Math.max(0, Math.min(100, v[k] ?? 0))}%"></u></i></div>`;
-  const named = (st.pastimes || []).find((p) => p.state && p.state === N.doing), chips = [];
+  const named = (st.pastimes || []).find((p) => p.state && p.state === N.animation?.state), chips = [];
   if (st.wish && !dead) chips.push(`${T("wants")}: ${T("wishes")[st.wish] || esc(st.wish)}`);
   if (j.ill) chips.push(`${j.ill.icon} ${esc(j.ill.name)}. ${esc(j.ill.hint)}`);
   if (N.quiet) chips.push(`🤫 ${N.mic ? T("micNow") : T("quietNow")}`);
   if (Z().song) chips.push(`🎵 ${T("playing")}: ${esc([Z().song.artist, Z().song.title].filter(Boolean).join(" – "))}`);
   if (st.near?.routine && !dead) chips.push(`${st.near.routine.icon} ${T("busyNow")}: ${esc(st.near.routine.name)}`);
   if (st.near?.fav && !dead) chips.push(`💗 ${esc(st.near.fav)}`);
-  if (named && (N.doingAgo ?? 999) < 120) chips.push(`${T("doingNow")}: ${T("names")[named.id]}`);
+  if (N.animation?.state && N.animation.state !== "idle") chips.push(`${lang === "ru" ? "Состояние Astra" : "Astra state"}: ${esc(named ? T("names")[named.id] || named.id : N.animation.state)}`);
   return `<section class="needs">
     <div class="needs-head"><div class="face" aria-hidden="true"><span>${T("faces")[mood]}</span></div>
       <div style="flex:1;min-width:180px"><div class="mood">${T("moodNow")[mood]}</div><div class="muted">${esc(st.level?.name || "")} · ${T("together")(N.together || 1)}${Z().dayMood && !dead ? ` · ${Z().dayMood.icon} ${T("dayIs")(esc(Z().dayMood.name))}` : ""} · ${T("coins")(N.coins ?? st.coins ?? 0)}</div></div>
@@ -72,7 +72,6 @@ const SECTIONS = {
     today: { icon: "✨", feats: ["surprises", "choices", "greetings"], body: () => todayCard(), note: () => (J().choice ? T("tileAsks") : J().story?.ready ? T("tileChapter") : ""), dot: () => !!(J().choice || J().story?.ready) },
     items: { icon: "🫧", body: () => itemsCard() },
     scenes: { icon: "🎪", feats: ["scenes", "chains"], body: () => scenesCard() + chainsCard(), dot: () => !!Z().scene },
-    theatre: { icon: "🎭", feats: ["theatre"], body: () => theatreCard(), note: () => `${(N().plays || []).reduce((a, p) => a + p.ends.filter((e) => e.got).length, 0)}/${(N().plays || []).reduce((a, p) => a + p.ends.length, 0)}` },
     room: { icon: "🏠", body: () => roomCard() },
     calendar: { icon: "🎄", feats: ["advent", "seasons"], body: () => calendarCard(), note: () => (Y().advent ? `${Y().advent.doors.filter((d) => d.open).length}/${Y().advent.today}` : Y().season ? esc(Y().season.name) : ""), dot: () => !!Y().advent && !Y().advent.doors[Y().advent.today - 1].open },
     skill: { icon: "🎨", feats: ["skill"], body: () => skillCard(), note: () => (Y().skill ? esc(Y().skill.name) : "") },
@@ -84,7 +83,8 @@ const SECTIONS = {
     watch: { icon: "🎬", body: () => watchCard(), note: () => (st.watching ? T("tileLeft")(st.watching.left) : ""), dot: () => !!st.watching },
     story: { icon: "📖", feats: ["story", "secrets"], body: () => storyWindow(), note: () => `${J().story?.shown?.length || 0}/${J().story?.total || 0}` },
     dream: { icon: "🌠", feats: ["dream"], body: () => dreamCard(), note: () => (J().dream ? `${J().dream.part}%` : "") },
-    shelf: { icon: "🗝️", feats: ["finds"], body: () => shelfCard(), note: () => `${(J().finds || []).filter((f) => f.name).length}/${(J().finds || []).length}` }
+    workshop: { icon: "🛠️", body: () => workshopCard(), note: () => T("coins")(workshopData().coins) },
+    shelf: { icon: "🗝️", feats: ["finds"], body: () => shelfCard() + workshopShelf(), note: () => `${(J().finds || []).filter((f) => f.name).length}/${(J().finds || []).length}` }
   },
   us: {
     morning: { icon: "☀️", feats: ["brief", "away", "episodes"], body: () => morningCard(), note: () => (D().shikimori ? "Shikimori" : ""), dot: () => (D().newEps || []).length > 0 },
@@ -120,6 +120,7 @@ const SECTIONS = {
     day: { icon: "🗓️", feats: ["dayPlan", "evening"], body: () => dayCard() },
     care: { icon: "💊", feats: ["ills", "selfCare"], body: () => careCard(), dot: () => !!J().ill },
     moves: { icon: "💃", body: () => pastimesCard() + starterCard() },
+    appearance: { icon: "🎨", body: () => appearanceCard() },
     backup: { icon: "💾", body: () => backupCard() },
     share: { icon: "📤", body: () => shareCard() },
     setup: { icon: "🧩", body: () => setupCard(), note: () => (cmdState() === "ok" ? "✓" : "") }
@@ -144,6 +145,9 @@ function openWindow(id) {
   win = id;
   render();
   document.querySelector(".win")?.focus();
+  if (id === "moves") void refreshAnimationDiagnostic();
+  if (id === "room") void refresh().catch(() => {});
+  if (id === "words") void refreshReactionDiagnostic();
 }
 function closeWindow() {
   const was = win;
@@ -167,6 +171,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 function render() {
+  if (typeof applyAppearance === "function") applyAppearance(st.soul?.appearance);
   const S = st.soul || {}, body = document.getElementById("winBody"), at = body && body.dataset.win === win ? body.scrollTop : 0;
   document.getElementById("root").innerHTML = `
   <div class="top"><div class="plug" style="--h:${ICON_HUE.logo}"><span class="badge sm">${iconSvg("logo")}</span>Companion Life</div><button class="btn" onclick="toggleLang()">${lang === "ru" ? "EN" : "RU"}</button></div>
@@ -208,7 +213,7 @@ function achCard() {
     ${A.length > got.length ? `<div class="muted" style="margin-top:12px">🔒 ${T("achHidden")(A.length - got.length)}</div>` : ""}</div>`;
 }
 function giftsCard() {
-  const G = st.gifts || [], icon = { letter: "💌", secret: "🤫" };
+  const G = st.gifts || [], icon = { letter: "💌", secret: "🤫", tradition: "💌" };
   return `<div class="card"><div class="muted" style="margin-bottom:8px">${T("giftsHow")}</div>${G.length ? G.map((g) => `<div class="jc-line" style="white-space:pre-wrap">${icon[g.kind] || "🎁"} <span class="muted">${esc(g.day)}</span><br>${esc(g.text)}</div>`).join("") : `<div class="muted">${T("giftsEmpty")}</div>`}</div>`;
 }
 function storyWindow() {

@@ -24,8 +24,12 @@ const I18N = {
     rules: "Когда говорить и что замечать",
     quiet: "Тихие часы", quietFrom: "с", quietTo: "до", calls: "Молчит, пока микрофон занят (созвон)",
     games: "В играх болеет за тебя и спрашивает, как прошло", questions: "Задаёт тебе вопросы", play: "Мини-игры с курсором",
-    playTitle: "Мини-игры", playHint: "Прятки: она выглядывает из-под края окна — наведи на неё курсор, пока не спряталась. «Поймай сердечко»: она шлёт сердечко — наведи курсор, пока не улетело. Сама предлагает поиграть, когда скучает (не чаще раза в час).",
+    playTitle: "Мини-игры", playHint: "Прятки: поймай три розовых следа из пяти. В «Поймай сердечко» нажми на настоящее сердечко на экране.",
     playHide: "▶ Прятки", playCatch: "▶ Поймай сердечко",
+    pointerActive: "Поймай появившееся сердечко на экране за 8 секунд.",
+    pointerWin: "Сердечко поймано!", pointerMiss: "Сердечко улетело.",
+    pointerCancelled: "Раунд прерван.",
+    hideActive: "Ищи следы", hideVisible: "Аватар не удалось скрыть безопасно", gameEnding: "Завершаю игру…", hideWin: "Нашёл её!", hideMiss: "Она спряталась!", desktopError: "Не удалось показать следы на рабочем столе. Проверь запуск PowerShell.", pointerCancel: "Отменить игру", pointerFail: { desktop: "Не удалось запустить прятки на рабочем столе.", pointer: "Астра пока не передаёт положение курсора. Проверь, что аватар виден.", cancelled: "Игра отменена.", busy: "Сейчас аватар занят.", off: "Сначала включи Companion Life.", animation: "Не удалось запустить анимацию. Проверь набор аватара.", commands: "Команды анимаций не подключены. Открой «Настройка» и проверь их." },
     diary: "Дневник", diaryEmpty: "Пока пусто — первые записи появятся сегодня.",
     diaryCols: { work: "за компьютером", pats: "погладили", naps: "дремала", music: "музыка", games: "игр", chats: "задач Astra", played: "мини-игр", late: "после полуночи" },
     pastimes: "Занятия", pastimesHint: "Что она умеет в наборе персонажа «{c}». Плагин ищет состояния по похожим именам (wave/hello, texting/phone…), так что подходит любой набор. Серые — не нашлось.",
@@ -57,8 +61,12 @@ const I18N = {
     rules: "When to talk and what to notice",
     quiet: "Quiet hours", quietFrom: "from", quietTo: "to", calls: "Quiet while a microphone is in use (a call)",
     games: "Cheers in games and asks how it went", questions: "Asks you things", play: "Little games with the pointer",
-    playTitle: "Little games", playHint: "Hide and seek: she peeks out from under her window's edge — point at her before she hides. Catch the heart: she sends a heart — point at her before it flies away. She offers a game herself when bored (at most once an hour).",
-    playHide: "▶ Hide and seek", playCatch: "▶ Catch the heart",
+    playTitle: "Little games", playHint: "Hide and Seek: find three of five pink clues. Catch the Heart: click the heart on your desktop.",
+    playHide: "▶ Hide and Seek", playCatch: "▶ Catch the Heart",
+    pointerActive: "Click the heart appearing on your desktop within 8 seconds.",
+    pointerWin: "You caught the heart!", pointerMiss: "The heart flew away.",
+    pointerCancelled: "Round interrupted.",
+    hideActive: "Find the clues", hideVisible: "The avatar could not be hidden safely", gameEnding: "Finishing game…", hideWin: "You found her!", hideMiss: "She got away!", desktopError: "Could not show desktop clues. Check PowerShell.", pointerCancel: "Cancel game", pointerFail: { desktop: "Could not start desktop hide and seek.", pointer: "Astra is not reporting the cursor position. Check that the avatar is visible.", cancelled: "Game cancelled.", busy: "The avatar is busy right now.", off: "Turn on Companion Life first.", animation: "Couldn't play the animation. Check the avatar pack.", commands: "Animation commands are not connected. Check them in Setup." },
     diary: "Diary", diaryEmpty: "Empty so far — the first entries appear today.",
     diaryCols: { work: "at the computer", pats: "pats", naps: "naps", music: "music", games: "games", chats: "Astra tasks", played: "little games", late: "after midnight" },
     pastimes: "Pastimes", pastimesHint: "What she can do in the pack of “{c}”. The plugin finds states by similar names (wave/hello, texting/phone…), so any pack will do. Greyed out — not found.",
@@ -164,8 +172,8 @@ Object.assign(I18N.ru, {
   feedTitle: "Покормить", feedHint: "Сама она ест, только когда совсем проголодается или тебя долго нет. Любимое (из «Любит» в её личности) радует сильнее, сытая откажется, сладкое на ночь её взбодрит.",
   hungerNow: (h) => `голод: ${h}`, fullNow: "сытая",
   achHidden: (n) => `ещё ${n} скрыто — откроются сами`, achNone: "Пока ни одного — они появятся здесь, когда откроются.",
-  starterTitle: "Стартовый набор анимаций", starterHint: "Если в наборе персонажа мало занятий, плагин добавит бесплатные: ест, пьёт, телефон, «привет», «ура», скрещённые руки, потягивается, смущается. Только то, чего в наборе ещё нет. Свободные (CC0) скачиваются с GitHub плагина, а две — встроенные в Astra. Аватар один раз перезапустится.",
-  starterOn: "Добавить стартовый набор", starterOff: "Убрать стартовый набор", starterBusy: "Скачиваю…", starterDone: "Готово — аватар перезапускается",
+  starterTitle: "Стартовый набор анимаций", starterHint: "Если в наборе персонажа мало занятий, плагин добавит бесплатные: ест, пьёт, телефон, «привет», «ура», скрещённые руки, потягивается, смущается. Только то, чего в наборе ещё нет. Свободные (CC0) уже в комплекте, а две — встроенные в Astra. Аватар один раз перезапустится.",
+  starterOn: "Добавить стартовый набор", starterOff: "Убрать стартовый набор", starterBusy: "Добавляю…", starterDone: "Готово — аватар перезапускается",
   starterHas: (s) => `есть: ${s}`, starterAdd: "добавится", starterAdded: "добавлено",
   starterState: { cl_eat: "ест", cl_drink: "пьёт", cl_texting: "в телефоне", cl_phone_call: "говорит по телефону", cl_hello: "машет «привет»", cl_yay: "«ура»", cl_fold_arms: "скрестила руки (обиды)", cl_stretch: "потягивается", cl_shy: "смущается" },
   starterMore: "Где взять ещё (раздавать их нельзя — каждый скачивает сам):",
@@ -178,8 +186,8 @@ Object.assign(I18N.en, {
   feedTitle: "Feed her", feedHint: "She eats by herself only when very hungry or when you have been away long. What she loves (from “Loves” in her personality) pleases her more, she refuses when full, a sweet at night wakes her up.",
   hungerNow: (h) => `hunger: ${h}`, fullNow: "full",
   achHidden: (n) => `${n} more hidden — they reveal themselves`, achNone: "None yet — they appear here once unlocked.",
-  starterTitle: "Starter animations", starterHint: "If the character's pack has few pastimes, the plugin adds free ones: eats, drinks, phone, waves hello, “yay”, folded arms, stretches, goes shy. Only what the pack does not have yet. Free (CC0) ones download from the plugin's GitHub, two are built into Astra. The avatar restarts once.",
-  starterOn: "Add the starter set", starterOff: "Remove the starter set", starterBusy: "Downloading…", starterDone: "Done — the avatar restarts",
+  starterTitle: "Starter animations", starterHint: "If the character's pack has few pastimes, the plugin adds free ones: eats, drinks, phone, waves hello, “yay”, folded arms, stretches, goes shy. Only what the pack does not have yet. Free (CC0) ones are included, two are built into Astra. The avatar restarts once.",
+  starterOn: "Add the starter set", starterOff: "Remove the starter set", starterBusy: "Adding…", starterDone: "Done — the avatar restarts",
   starterHas: (s) => `has: ${s}`, starterAdd: "will be added", starterAdded: "added",
   starterState: { cl_eat: "eats", cl_drink: "drinks", cl_texting: "on her phone", cl_phone_call: "phone call", cl_hello: "waves hello", cl_yay: "“yay”", cl_fold_arms: "folded arms (sulking)", cl_stretch: "stretches", cl_shy: "goes shy" },
   starterMore: "Where to get more (these may not be shared — everyone downloads them):",
@@ -206,7 +214,7 @@ Object.assign(I18N.ru, {
   albumOn: "Снимать особые моменты", albumOpen: "Открыть альбом",
   statsTitle: "Итоги", statsMonth: "Этот месяц", statsPrev: "Прошлый месяц", statsYear: (y) => `${y} год`,
   statsCols: { days: "дней вместе", work: "за компьютером", pats: "поглаживаний", fed: "раз покормил", music: "музыки", played: "мини-игр", late: "после полуночи" },
-  chatGames: "В чате Astra с ней можно поиграть в «камень-ножницы-бумага» и «угадай число», покормить её или попросить поиграть в прятки — просто напиши."
+  chatGames: "В чате Astra с ней можно поиграть в «камень-ножницы-бумага» и «угадай число», покормить её или попросить поймать сердечко. Прятки открываются игровым виджетом."
 });
 Object.assign(I18N.en, {
   coins: (n) => `🪙 ${n}`, coinsHint: "Coins add up by themselves: 1 per 10 minutes together, 5 for a granted wish, more for games won.",
@@ -220,7 +228,7 @@ Object.assign(I18N.en, {
   albumOn: "Take pictures of special moments", albumOpen: "Open the album",
   statsTitle: "Totals", statsMonth: "This month", statsPrev: "Last month", statsYear: (y) => `${y}`,
   statsCols: { days: "days together", work: "at the computer", pats: "pats", fed: "times fed", music: "music", played: "little games", late: "after midnight" },
-  chatGames: "In Astra's chat you can play rock-paper-scissors and guess-the-number with her, feed her, or ask her for hide-and-seek — just write."
+  chatGames: "In Astra's chat you can play rock-paper-scissors and guess-the-number with her, feed her, or ask to catch the heart. Hide and Seek opens in its game widget."
 });
 let lang = (() => {
   try { return localStorage.getItem("cl-lang") || (navigator.language || "ru").slice(0, 2); } catch { return "ru"; }
@@ -302,11 +310,30 @@ function rulesCard() {
   </div>`;
 }
 
+let catchBusy = false;
+function appearanceCard() {
+  const a = st.soul?.appearance || {theme:"astra",accent:"",compact:false}, ru = lang === "ru";
+  const names = ru ? {astra:"Как в Astra",gothic:"Готика",violet:"Фиолетовая ночь",light:"Светлая"} : {astra:"Follow Astra",gothic:"Gothic",violet:"Violet night",light:"Light"};
+  return `<div class="card"><h2>${ru?"Оформление Companion Life":"Companion Life appearance"}</h2>
+    <p class="muted">${ru?"Меняет только интерфейс плагина и его карточку. Настройки модели остаются прежними.":"Changes only the plugin interface and its card. Model settings are unchanged."}</p>
+    <div class="row">${Object.entries(names).map(([id,label])=>`<button class="btn ${a.theme===id?"primary":""}" data-theme-choice="${id}" onclick="setAppearance({theme:'${id}'})">${label}</button>`).join("")}</div>
+    <p>${ru?"Цвет акцента":"Accent colour"} <input type="color" id="appearanceAccent" value="${esc(a.accent || "#8b7cff")}" onchange="setAppearance({accent:this.value})">
+    <button class="btn" onclick="setAppearance({accent:''})">${ru?"По умолчанию":"Default"}</button></p>
+    <label class="row"><input type="checkbox" id="appearanceCompact" ${a.compact?"checked":""} onchange="setAppearance({compact:this.checked})">${ru?"Компактные плитки":"Compact tiles"}</label>
+    <button class="btn" style="margin-top:12px" onclick="setAppearance({theme:'astra',accent:'',compact:false})">${ru?"Сбросить оформление":"Reset appearance"}</button></div>`;
+}
+async function setAppearance(patch) {
+  try { const s = await call("setSoul",{patch:{appearance:patch}}); st.soul.appearance = s.appearance; render(); }
+  catch { toast(T("notNow")); }
+}
 function playCard() {
+  const { game, gameResult: r, gameProgress: progress } = st.soul?.now || {};
+  const status = gameStatus(game, r, progress);
   return `<div class="card">
     <h2>${T("playTitle")}</h2>
     <div class="muted" style="margin-bottom:10px">${T("playHint")}</div>
-    <div class="row"><button class="btn" onclick="playGame('hide')">${T("playHide")}</button><button class="btn" onclick="playGame('catch')">${T("playCatch")}</button></div>
+    <div class="row"><button class="btn" id="hide-start" onclick="playGame('hide')"${game || catchBusy ? " disabled" : ""}>${T("playHide")}</button><button class="btn" id="catch-start" onclick="playGame('catch')"${game || catchBusy ? " disabled" : ""}>${T("playCatch")}</button><button class="btn" id="catch-cancel" onclick="cancelPointerGame()"${game && !catchBusy ? "" : " hidden"}>${T("pointerCancel")}</button></div>
+    <div class="muted" id="catch-status" style="margin-top:8px" role="status">${esc(status)}</div>
   </div>`;
 }
 
@@ -487,6 +514,40 @@ function personaCard() {
   </div>`;
 }
 
+const RELATION_UI = {
+  ru:{title:"Как меняются отношения",active:"Сейчас доступно",locked:"Откроется при",tradition:"Ваша традиция",choose:"Выбери одно занятие. Достаточно делать его, когда хочется; пропуски не штрафуются.",paused:"Появится на уровне «Близкие» (45).",off:"Без традиции",done:"Сегодня уже выполнили",total:"Общих моментов",progress:"Прогресс сегодня",bonus:"За каждые три выполненных традиции при доверии — памятная открытка, а на высшей стадии ещё и материал. Не нужно выполнять каждый день.",history:"Ваши моменты",material:"Материал",card:"Открытка",phrase:"Ваша фраза при встрече",phraseHint:"Можно записать свою короткую фразу или внутреннюю шутку. Она иногда будет звучать при встрече, а не постоянно.",phraseLocked:"Откроется на уровне 70.",save:"Сохранить",saved:"Сохранено",stale:"Данные обновились, попробуй снова.",fail:"Не удалось сохранить.",empty:"Пока нет общей традиции."},
+  en:{title:"How your relationship changes",active:"Available",locked:"Unlocks at",tradition:"Your tradition",choose:"Choose one activity. Do it when you like; missing days has no penalty.",paused:"Available at close friendship (45).",off:"No tradition",done:"Completed today",total:"Shared moments",progress:"Today's progress",bonus:"Every third completed tradition earns a keepsake card at trust, and a material at the highest stage. No daily obligation.",history:"Your moments",material:"Material",card:"Card",phrase:"Your own greeting",phraseHint:"Save a short phrase or inside joke; she may say it sometimes on greeting you.",phraseLocked:"Unlocks at 70.",save:"Save",saved:"Saved",stale:"Data refreshed. Try again.",fail:"Could not save.",empty:"No shared tradition yet."}
+};
+let relationshipBusy=false;
+function relationshipCard(){
+  const R=st.journey?.relationship;
+  if(!R)return "";
+  const L=RELATION_UI[lang]||RELATION_UI.en,disabled=relationshipBusy?"disabled":"";
+  const progress=R.need?Math.max(0,Math.min(100,R.progress/R.need*100)):0;
+  const cur=R.traditions.find(x=>x.id===R.tradition);
+  return `<div class="relationship-details">
+    <h2>${esc(L.title)}</h2>
+    <div class="relationship-stages">${R.stages.map((x,i)=>`<article class="${i===R.level?"current":i>R.level?"locked":""}"><div class="row"><b>${esc(x.name)}</b><span class="muted">${i<=R.level?"✓":esc(L.locked)+" "+x.min}</span></div><p>${esc(x.text)}</p></article>`).join("")}</div>
+    <h2>${esc(L.tradition)}</h2>
+    ${R.level<2?`<p class="muted">${esc(L.paused)}</p>`:`<p class="muted">${esc(L.choose)}</p><div class="relationship-options">${R.traditions.map(x=>`<button class="btn ${x.id===R.tradition?"primary":""}" ${disabled} onclick="setRelationship('tradition','${x.id}')"><b>${x.icon} ${esc(x.name)}</b><span>${esc(x.text)}</span></button>`).join("")}<button class="btn" ${disabled} onclick="setRelationship('tradition','')">${esc(L.off)}</button></div>`}
+    ${cur?`<div class="relationship-progress"><b>${cur.icon} ${esc(cur.name)}</b><span class="muted">${R.done?esc(L.done):esc(L.progress)+": "+R.progress+"/"+R.need}</span><div class="relationship-track"><i style="width:${R.done?100:progress}%"></i></div></div>`:`<p class="muted">${esc(L.empty)}</p>`}
+    <p class="muted">${esc(L.total)}: ${R.count} · ${esc(L.bonus)}</p>
+    ${R.history.length?`<h2>${esc(L.history)}</h2><div class="relationship-history">${R.history.map(x=>`<div class="jc-line"><span class="muted">${esc(x.day)}</span> · ${esc(x.name)}${x.card?" · 💌 "+esc(L.card):""}${x.material?" · +1 "+esc(x.material):""}</div>`).join("")}</div>`:""}
+    <h2>${esc(L.phrase)}</h2>${R.level>=3?`<p class="muted">${esc(L.phraseHint)}</p><div class="row"><input id="relationship-phrase" maxlength="120" type="text" value="${esc(R.phrase||"")}" style="flex:1;min-width:120px"><button class="btn primary" ${disabled} onclick="setRelationship('phrase')">${esc(L.save)}</button></div>`:`<p class="muted">${esc(L.phraseLocked)}</p>`}
+  </div>`;
+}
+async function setRelationship(action,id){
+  if(relationshipBusy)return;
+  const R=st.journey?.relationship,L=RELATION_UI[lang]||RELATION_UI.en;
+  if(!R)return;
+  const text=action==="phrase"?document.getElementById("relationship-phrase")?.value||"":"";
+  relationshipBusy=true;
+  try{
+    const r=await call("relationshipSet",{action,id,text,rev:R.rev,character:st.character});
+    toast(r?.ok?L.saved:r?.why==="stale"?L.stale:L.fail);
+  }catch{toast(L.fail)}finally{relationshipBusy=false;await refresh();}
+}
+
 function bondCard() {
   const L = st.level || {}, N = st.soul?.now || {}, TT = st.totals || {};
   const bond = N.bond ?? 0;
@@ -497,6 +558,7 @@ function bondCard() {
     <div class="muted" style="margin-bottom:4px">${T("bondToday")(st.bondToday || 0, st.journey?.bondDayMax ?? 1.5)}</div>
     <div class="muted">${L.next != null ? T("bondNext")(L.next - bond) : T("bondTop")}
       · ${tot.pats}: ${TT.pats ?? 0} · ${tot.found}: ${TT.found ?? 0} · ${tot.workMin}: ${min(Math.round(TT.workMin || 0))}</div>
+    ${relationshipCard()}
     ${perksLine()}
   </div>`;
 }
@@ -589,16 +651,85 @@ function shareCard() {
   </div>`;
 }
 
-function pastimesCard() {
-  // things in her hands are not part of the plugin yet
-  const P = (st.pastimes || []).filter((p) => !["read", "tea", "hug"].includes(p.id));
-  return `<div class="card">
-    <h2>${T("pastimes")}</h2>
-    <div class="muted" style="margin-bottom:10px">${esc(T("pastimesHint").replace("{c}", st.character || "—"))}</div>
-    <div class="row">${P.map((p) => `<span class="chip ${p.state ? "on" : ""}" title="${esc(p.state || "")}">${esc(T("names")[p.id] || p.id)}</span>`).join("")}</div>
-  </div>`;
+// The existing Animations window doubles as a live, read-only diagnostic panel.
+const DIAG_TEXT = {
+  ru: { title: "Диагностика анимаций", refresh: "Обновить", loading: "Читаю наборы текущей модели…", failed: "Не удалось прочитать диагностику.", character: "Персонаж", packs: "Наборы", known: "Найденные состояния", partial: "Некоторые наборы (например, встроенные) недоступны для чтения. «Неизвестно» не означает, что анимации нет.", found: "Найдена", missing: "Не найдена", unknown: "Неизвестно", unreadable: "не удалось прочитать", ready: "Команда анимации готова", commands: "Команда анимации не активна. Создай команды в «Первые шаги» и перезапусти Astra, если нужно.", setup: "Первые шаги", try: "▶ Проверить", stop: "■ Вернуть в idle", states: "Все найденные состояния", gestures: "Жесты к репликам", pastimes: "Занятия и реакции", system: "Системное состояние", sent: "Команда отправлена в Astra. Проверь движение на аватаре.", stopped: "Команда возврата в idle отправлена.", stale: "Модель сменилась. Диагностика обновлена.", busy: "Аватар занят или выполняет другую проверку. Попробуй чуть позже.", error: "Astra не приняла команду.", notFound: "Состояние не найдено в текущем наборе.", hint: "Проверка лишь запускает состояние через существующую команду и не меняет прогресс. У зацикленных анимаций нажми «Вернуть в idle».", aliases: "Имена для поиска", labels: {read: "читает", tea: "пьёт чай", hug: "обнимает игрушку", shrug: "пожимает плечами", laugh: "смеётся", clap: "аплодирует", thanks: "благодарит", yes: "соглашается", no: "отказывает", sulk: "дуется", pats: "хватит поглаживаний"} },
+  en: { title: "Animation diagnostics", refresh: "Refresh", loading: "Reading the current character's packs…", failed: "Couldn't read diagnostics.", character: "Character", packs: "Packs", known: "States found", partial: "Some packs (such as built-in packs) cannot be read. Unknown does not mean missing.", found: "Found", missing: "Missing", unknown: "Unknown", unreadable: "cannot read", ready: "Animation command is ready", commands: "Animation command is inactive. Create it in First steps and restart Astra if needed.", setup: "First steps", try: "▶ Test", stop: "■ Return to idle", states: "All discovered states", gestures: "Speech gestures", pastimes: "Pastimes and reactions", system: "System state", sent: "Command sent to Astra. Check the movement on the avatar.", stopped: "Return-to-idle command sent.", stale: "Character changed. Diagnostics refreshed.", busy: "Avatar is busy or testing another movement. Try again shortly.", error: "Astra did not accept the command.", notFound: "State not found in the current pack.", hint: "Testing sends a state through the existing command without changing progress. Return to idle after a looping animation.", aliases: "Names searched", labels: {read: "reads", tea: "drinks tea", hug: "hugs a plush", shrug: "shrugs", laugh: "laughs", clap: "claps", thanks: "thanks", yes: "agrees", no: "refuses", sulk: "sulks", pats: "enough pats"} }
+};
+let diag = null, diagBusy = false, diagFailed = false, diagSeq = 0;
+const diagnosticText = () => DIAG_TEXT[lang] || DIAG_TEXT.en;
+const bindingCopy = () => lang === "ru"
+  ? { auto: "Автоматически", hint: "Для каждого занятия выбери своё состояние. Чтобы добавить VRMA, FBX или GLB, импортируй файл в Anim Studio, отметь текущую модель, нажми «Применить», затем «Обновить» здесь. Привязки сохраняются отдельно для каждой модели.", missing: "Назначение недоступно; используется автопоиск", saved: "Привязка сохранена" }
+  : { auto: "Automatic", hint: "Assign a state to each pastime. Import VRMA, FBX or GLB in Anim Studio, select the current model, click Apply, then refresh here. Assignments are saved separately for each model.", missing: "Assigned state missing; automatic fallback", saved: "Assignment saved" };
+async function assignPastime(index, state) {
+  if (!diag || diagBusy) return;
+  const row = diag.rows[index], character = diag.character, t = diagnosticText();
+  if (!row || row.group !== "pastime") return;
+  diagBusy = true;
+  try {
+    const r = await call("bindPastime", { character, id: row.id, state });
+    toast(r.ok ? bindingCopy().saved : r.note === "unknown" ? t.notFound : t[r.note] || t.error);
+  } catch { toast(t.error); }
+  finally { diagBusy = false; if (win === "moves") await refreshAnimationDiagnostic(); }
 }
-
+async function refreshAnimationDiagnostic() {
+  const seq = ++diagSeq;
+  diag = null; diagFailed = false; render();
+  try {
+    const result = await call("animationDiagnostic");
+    if (seq === diagSeq) diag = result;
+  } catch {
+    if (seq === diagSeq) diagFailed = true;
+  }
+  if (seq === diagSeq) render();
+}
+async function tryDiagnosticState(index, raw = false, stop = false) {
+  if (diagBusy || !diag) return;
+  const row = (raw ? diag.states : diag.rows)[index];
+  if (!stop && !row?.testable) return;
+  const character = diag.character;
+  diagBusy = true; render();
+  const t = diagnosticText();
+  try {
+    const r = await call(stop ? "stopAnimationTest" : "testAnimation", { character, state: row?.state });
+    toast(r?.ok ? stop ? t.stopped : t.sent : r?.note === "unknown" ? t.notFound : t[r?.note] || t.error);
+  } catch { toast(t.error); }
+  finally {
+    diagBusy = false;
+    if (win === "moves") await refreshAnimationDiagnostic();
+  }
+}
+function directorCard(d) {
+  const v=d?.director;if(!v)return "";
+  const ru=lang==="ru";
+  const names=ru?{ idle:"Ожидание", playing:"Движение выполняется", pending:"Ожидание подтверждения", sent:"Команда отправлена", finished:"Занятие завершено", released:"Движение завершено или сменилось", protected:"Astra управляет моделью", unavailable:"Нет подходящего состояния", unverified:"Нет подтверждения от движка", unconfirmed:"Движение не подтверждено", preview:"Ручная проверка/реакция", game:"Игра", focus:"Тихий режим / занятость", sleep:"Сон", holding:"Длительное занятие", sequence:"Цепочка движений", manual:"Ручное действие", repeat:"Пауза между повторами", animation:"Другое движение", character:"Смена модели", commands:"Команды Astra не подключены", error:"Ошибка команды", quiet:"Спокойный режим", off:"Выключено" }
+    :{idle:"Waiting",playing:"Playing",pending:"Waiting for confirmation",sent:"Command sent",finished:"Finished",released:"Motion changed",protected:"Astra controls the avatar",unavailable:"State unavailable",unverified:"No engine observation",unconfirmed:"Not confirmed",preview:"Manual preview/reaction",game:"Game",focus:"Focus",sleep:"Sleeping",holding:"Long activity",sequence:"Sequence",manual:"Manual action",repeat:"Repeat cooldown",animation:"Other movement",character:"Model changed",commands:"Astra commands missing",error:"Command failed",quiet:"Quiet mode",off:"Disabled"};
+  return `<section class="card" style="margin-bottom:10px"><h3>${ru?"Режиссёр поведения":"Behavior director"}</h3><div class="muted">${ru?"Один планировщик, без перебивания игры и чужих состояний. Движение подтверждается журналом Astra.":"One planner, protecting games and external motions. Movement is confirmed by Astra’s log."}</div><div class="row" style="margin:8px 0"><label>${ru?"Инициатива":"Initiative"} <select class="text" onchange="setDirectorMode(this.value)" aria-label="${ru?"Режим режиссёра":"Director mode"}"><option value="adaptive" ${v.mode!=="quiet"?"selected":""}>${ru?"Адаптивная":"Adaptive"}</option><option value="quiet" ${v.mode==="quiet"?"selected":""}>${ru?"Спокойная":"Quiet"}</option></select></label><span class="chip">${esc(names[v.status]||v.status)}</span>${v.speaking?`<span class="chip">${ru?"Говорит / речевой интервал":"Speech/cooldown"}</span>`:""}</div><div class="muted">${ru?"Спокойная: меньше инициативных движений, игр и сценок; уход и ручные действия остаются.":"Quiet: less initiative, movement and scenes; care and manual actions remain."}${v.state?` · ${esc(v.state)}`:""}</div></section>`;
+}
+async function setDirectorMode(mode) {
+  try { await call("setSoul", {patch:{directorMode:mode}}); await refreshAnimationDiagnostic(); }
+  catch {toast(lang==="ru"?"Не удалось сохранить режим":"Could not save mode");}
+}
+function pastimesCard() {
+  const t = diagnosticText(), d = diag;
+  const button = (row, i, raw = false) => row.testable ? `<button class="btn" data-state="${esc(row.state)}" onclick="tryDiagnosticState(${i}, ${raw})" ${!d.command?.listening || diagBusy ? "disabled" : ""}>${t.try}</button>` : "";
+  const label = row => esc(t.labels[row.id] || T("names")[row.id] || row.id);
+  const b = bindingCopy();
+  const chooser = (row, i) => row.group !== "pastime" ? "" : `<div><select class="text" aria-label="${label(row)}" data-pastime="${esc(row.id)}" onchange="assignPastime(${i},this.value)" ${diagBusy || !d.character ? "disabled" : ""}><option value="" ${!row.bound ? "selected" : ""}>${b.auto}</option>${row.bindingMissing ? `<option selected disabled>${esc(row.bound)} — ${b.missing}</option>` : ""}${d.states.filter(x=>x.testable).map(x=>`<option value="${esc(x.state)}" ${row.bound === x.state ? "selected" : ""}>${esc(x.state + " — " + x.source.join(", "))}</option>`).join("")}</select></div>`;
+  const line = (row, i) => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);gap:8px"><div style="min-width:0;flex:1"><strong>${label(row)}</strong> <span class="chip ${row.state ? "on" : ""}">${esc(t[row.status])}</span><div class="muted" style="overflow-wrap:anywhere">${row.state ? esc(row.state) + " · " + esc(row.source.join(", ")) : esc(t.aliases + ": " + row.names.join(", "))}</div>${chooser(row,i)}</div>${button(row, i)}</div>`;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>${t.title}</h2><button class="btn" onclick="refreshAnimationDiagnostic()" ${diagBusy ? "disabled" : ""}>${t.refresh}</button></div>
+  ${!d ? `<p class="muted">${diagFailed ? t.failed : t.loading}</p>` : `
+  ${directorCard(d)}
+  <p class="muted">${t.character}: <strong>${esc(d.character || "—")}</strong> · ${t.known}: ${d.count}</p>
+  <div class="muted">${t.packs}: ${d.packs.map(p => esc(p.id || "—") + " (" + (p.status === "read" ? p.count : t.unreadable) + ")").join(" · ")}</div>
+  ${!d.complete ? `<p class="notice">${t.partial}</p>` : ""}
+  <p class="muted">${d.command?.listening ? "✓ " + t.ready : t.commands + ` <button class="btn" onclick="openWindow('setup')">${t.setup}</button>`}</p>
+  <p class="muted">${t.hint}</p>
+  ${d.preview ? `<button class="btn" onclick="tryDiagnosticState(0, false, true)" ${diagBusy || !d.command?.listening ? "disabled" : ""}>${t.stop}</button>` : ""}
+  <h3>${t.pastimes}</h3><p class="muted">${b.hint}</p>${d.rows.map((r,i) => r.group === "pastime" ? line(r,i) : "").join("")}
+  <h3>${t.gestures}</h3>${d.rows.map((r,i) => r.group === "gesture" ? line(r,i) : "").join("")}
+  <details><summary>${t.states} (${d.count})</summary>${d.states.map((r,i) => `<div class="row" style="justify-content:space-between;padding:5px 0"><span style="overflow-wrap:anywhere;flex:1">${esc(r.state)} <small class="muted">${esc(r.source.join(", "))}${r.testable ? "" : " · " + t.system}</small></span>${button(r,i,true)}</div>`).join("")}</details>`}</div>`;
+}
 
 async function feedHer(food) {
   const r = await call("feed", { food });
@@ -627,13 +758,14 @@ async function setStarter(on) {
   starterBusy = true;
   render();
   try {
-    await call("starter", { on });
-    toast(T("starterDone"));
+    const result = await call("starter", { on });
+    toast(result?.ok === false ? (lang === "ru" ? "У модели встроенный набор. Используй Anim Studio для импорта." : "This model uses a built-in pack. Import through Anim Studio.") : T("starterDone"));
   } catch (e) {
     toast(e.message);
   }
   starterBusy = false;
   await refresh();
+  if (win === "moves") await refreshAnimationDiagnostic();
 }
 async function backupHer() {
   await call("backupNow");
@@ -721,10 +853,62 @@ async function tryIt(key) {
   const text = await call("sayNow", { key });
   if (text) toast(text);
 }
-async function playGame(kind) {
-  const r = await call("playGame", { kind });
-  if (!r?.ok) toast(r?.note === "tired" ? T("tired") : "…");
+function openHideGame() {
+  const dialog = document.getElementById("hide-dialog");
+  if (dialog.open) return;
+  dialog.setAttribute("aria-label", lang === "ru" ? "Прятки" : "Hide and Seek");
+  const unmount = HideGame.mount(dialog, { language: lang, close: () => dialog.close() });
+  dialog.addEventListener("close", unmount, { once: true });
+  dialog.showModal();
 }
+async function playGame(kind) {
+  if (catchBusy) return;
+  catchBusy = true;
+  document.getElementById("catch-start")?.setAttribute("disabled", "");
+  document.getElementById("hide-start")?.setAttribute("disabled", "");
+  try {
+    const r = await call(kind === "hide" ? "desktopHideStart" : "playGame", { kind });
+    if (!r?.ok) toast(r?.note === "tired" ? T("tired") : T("pointerFail")[r?.note] || T("notNow"));
+    else await refresh();
+  } catch { toast(T("notNow")); }
+  finally { catchBusy = false; updateCatchCard(); }
+}
+async function cancelPointerGame() {
+  if (catchBusy) return;
+  catchBusy = true;
+  try { await call("cancelGame", {}); await refresh(); }
+  catch { toast(T("notNow")); }
+  finally { catchBusy = false; updateCatchCard(); }
+}
+function updateCatchCard() {
+  const n = st.soul?.now || {}, start = document.getElementById("catch-start"), cancel = document.getElementById("catch-cancel"), status = document.getElementById("catch-status");
+  if (!start || !cancel || !status) return;
+  start.disabled = catchBusy || !!n.game;
+  const hide = document.getElementById("hide-start");
+  if (hide) hide.disabled = start.disabled;
+  cancel.hidden = !n.game || catchBusy;
+  status.textContent = gameStatus(n.game, n.gameResult, n.gameProgress);
+  if (n.gameProgress?.cancelling) cancel.disabled = true; else cancel.disabled = false;
+}
+function gameStatus(game, r, progress) {
+  if (progress?.cancelling) return T("gameEnding");
+  if (game === "hide") return T("hideActive") + ` ${progress?.found ?? 0}/${progress?.needed ?? 3}` + (progress?.hidden === false ? " · " + T("hideVisible") : "");
+  if (game) return T("pointerActive");
+  if (r?.outcome === "win") return T(r.kind === "hide" ? "hideWin" : "pointerWin") + (r.coins ? T("mCoins")(r.coins) : "");
+  if (r?.outcome === "miss") return T(r.kind === "hide" ? "hideMiss" : "pointerMiss") + (r.kind === "hide" && r.needed ? ` ${r.found}/${r.needed}` : "");
+  if (r?.outcome === "cancelled") return T(r.note === "desktop" ? "desktopError" : "pointerCancelled");
+  return "";
+}
+let pollingCatch = false;
+setInterval(async () => {
+  if (!document.getElementById("catch-start") || document.hidden || pollingCatch || catchBusy) return;
+  pollingCatch = true;
+  try {
+    const n = await call("soulNow");
+    if (!catchBusy && n) { st.soul.now = n; updateCatchCard(); }
+  } catch {}
+  finally { pollingCatch = false; }
+}, 500);
 async function createCommands() {
   try {
     const r = await call("createCommands");
@@ -741,7 +925,7 @@ function toggleLang() {
 }
 // her needs change by themselves: the card follows them while the page is open
 setInterval(() => {
-  if (!st.soul?.on || document.hidden || document.querySelector("input:focus, textarea:focus, select:focus")) return;
+  if (!st.soul?.on || document.hidden || catchBusy || document.querySelector("dialog[open], input:focus, textarea:focus, select:focus")) return;
   call("soulNow").then((n) => { st.soul.now = n; if ("voiceOff" in n) st.voiceOff = n.voiceOff; render(); }).catch(() => {});
 }, 10000);
 
