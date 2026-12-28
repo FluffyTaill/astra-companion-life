@@ -39700,6 +39700,8 @@ public sealed class AvatarWindow {
 
 public sealed class CompanionClue : Form {
   public bool Heart=false; public int Found=0;
+  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h,IntPtr after,int x,int y,int cx,int cy,uint flags);
+  public void BringToTop() { SetWindowPos(Handle,new IntPtr(-1),0,0,0,0,0x0013); } // TOPMOST, NOACTIVATE, NOMOVE, NOSIZE
   public CompanionClue() {
     FormBorderStyle=FormBorderStyle.None; ShowInTaskbar=false; TopMost=true;
     StartPosition=FormStartPosition.Manual; ClientSize=new Size(86,86);
@@ -39775,7 +39777,7 @@ public sealed class CompanionClue : Form {
           long now=watch.ElapsedMilliseconds;
           if(now>=end[end.Length-1]){finish("miss");return;}
           int spot=-1;for(int i=0;i<begin.Length;i++)if(now>=begin[i]&&now<end[i])spot=i;
-          if(spot==current)return;clue.Hide();current=spot;
+          if(spot==current){if(heart && clue.Visible)clue.BringToTop();return;}clue.Hide();current=spot;
           if(spot<0||clicked[spot])return;
           var screens=Screen.AllScreens;if(screens.Length==0){finish("cancel");return;}
           Point place=Point.Empty;
@@ -39783,7 +39785,11 @@ public sealed class CompanionClue : Form {
             // Anchor to the engine window if it is a useful local rectangle. If the renderer is
             // fullscreen, use the screen rather than pretending to know the model's mesh position.
             var a=engine[0].Bounds;var area=Screen.FromRectangle(a).WorkingArea;
-            int x=a.Left+a.Width/2-43,y=a.Top+12;
+            // Place outside a local model window where possible; fullscreen renderers have
+            // no useful mesh bounds. Stay inside the visible work area on any monitor.
+            int x=a.Right+16,y=a.Top+Math.Max(0,a.Height/3-43);
+            if(x+86>area.Right)x=a.Left-102;
+            if(x<area.Left){x=a.Left+a.Width/2-43;y=a.Top-102;}
             if(a.Width>area.Width*0.8 || a.Height>area.Height*0.8){x=area.Left+area.Width*3/4-43;y=area.Top+area.Height/3;}
             place=new Point(Math.Max(area.Left,Math.Min(area.Right-86,x)),Math.Max(area.Top,Math.Min(area.Bottom-86,y)));
           }else{
@@ -39793,7 +39799,7 @@ public sealed class CompanionClue : Form {
               if(Math.Abs((long)place.X-lastX)+Math.Abs((long)place.Y-lastY)>180)break;
             }
           }
-          lastX=place.X;lastY=place.Y;clue.Location=place;clue.Found=found;clue.Invalidate();clue.Show();
+          lastX=place.X;lastY=place.Y;clue.Location=place;clue.Found=found;clue.Invalidate();clue.Show();if(heart)clue.BringToTop();
         };
         Send(heart?"ready":hidden.Count>0?"ready:hidden":"ready:visible");
         timer.Start();Application.Run(context);
@@ -39809,7 +39815,7 @@ public sealed class CompanionClue : Form {
 function desktopHideCommand(pid, mode = "hide") {
   if (!Number.isSafeInteger(pid) || pid <= 0 || !["hide", "catch"].includes(mode))
     throw new Error("invalid desktop game");
-  return Buffer.from(DESKTOP_HIDE_PS.replace("PARENT_PID", String(pid)).replace("GAME_MODE", mode), "utf16le").toString("base64");
+  return Buffer.from(DESKTOP_HIDE_PS.replace(/^\s*\/\/[^\n]*\n/gm,"").replace("PARENT_PID", String(pid)).replace("GAME_MODE", mode), "utf16le").toString("base64");
 }
 
 // src/phrases2.ts
@@ -45004,6 +45010,7 @@ var soul = {
   game: null,
   gameResult: null,
   hideRound: null,
+  tableRound: null,
   affectionAt: 0,
   hunger: 30,
   restless: 20,
@@ -45479,6 +45486,7 @@ function switchSoul() {
     return false;
   directorReset(ch);
   animationPreview=null; reactionPlayback=null;
+  soul.tableRound=null;
   soul.scene=null; soul.chain=null; soul.holding=null; soul.queue=[]; dozing.on=false;
   if (loadDb().soul.sharedSoul) {
     soul.char = ch;
@@ -45488,6 +45496,7 @@ function switchSoul() {
       soul.gameResult = { kind: soul.game.kind, outcome: "cancelled", coins: 0 };
     soul.game = null;
     soul.hideRound = null;
+    soul.tableRound = null;
     soul.guessGame = null;
     return false;
   }
@@ -45759,7 +45768,7 @@ function animationDiagnostic(ctx) {
   };
 }
 function previewBlocked() {
-  return behaviorDirector.requesting || desktopHunt || soul.game || soul.scene || soul.chain || soul.watching || soul.holding || dozing.on || !standing() || import_node_fs3.existsSync(WORK_FLAG) && activity.idleSec < 30;
+  return behaviorDirector.requesting || desktopHunt || activeTableGame() || soul.game || soul.scene || soul.chain || soul.watching || soul.holding || dozing.on || !standing() || import_node_fs3.existsSync(WORK_FLAG) && activity.idleSec < 30;
 }
 async function testAnimation(p, ctx, stop = false) {
   const { character, states } = inspectAnimationPacks();
@@ -45843,7 +45852,7 @@ function directorListening(ctx,trigger) {
 function directorProtected(st = avatarState(), now = Date.now()) {
   return !standing(st,now) || /^(drag|depart|move|air|seat|sit|as_work|as_walk|greet)/.test(st.state || "");
 }
-function directorGame(now = Date.now()) { return !!(desktopHunt || soul.game || finishingGame || activeHideRound(now)); }
+function directorGame(now = Date.now()) { return !!(desktopHunt || soul.game || finishingGame || activeHideRound(now) || activeTableGame(now)); }
 function directorBlock(s2,ctx,{movement=false,source="",wake=false}={}) {
   const now=Date.now(), auto=directorAuto(ctx);
   if (!directorCurrent(ctx)) return "character";
@@ -46101,9 +46110,10 @@ function widgetState() {
     level: level.name,
     days: n.together,
     bars: { full: pc(100 - n.hunger), energy: pc(n.energy), health: pc(n.health), joy: pc(n.joy), social: pc(n.social), busy: pc(100 - n.boredom), bond: pc(n.bond) },
-    doing: desktopHunt ? lang === "ru" ? "\u{1F3AE} \u0418\u0433\u0440\u0430\u0435\u0442" : "\u{1F3AE} Playing" : n.animation?.state && n.animation.state !== "idle" ? n.animation.state : "",
+    doing: directorGame() ? lang === "ru" ? "\u{1F3AE} \u0418\u0433\u0440\u0430\u0435\u0442" : "\u{1F3AE} Playing" : n.animation?.state && n.animation.state !== "idle" ? n.animation.state : "",
     routine: alive(soul) && featOn(s2, "routine") ? `${r.icon} ${r[lang]}` : "",
     words: soul.words && now - soul.words.at < 30 * 6e4 ? soul.words.text : "",
+    gameInvitation:gameInvitation(now),
     goals: goals.length ? [goals.filter((g) => g.days?.[day]).length, goals.length] : null,
     next: next ? { time: new Date(next.at).toTimeString().slice(0, 5), text: next.timer ? "" : next.text } : null,
     foods: Object.entries(FOODS).filter(([id]) => isFree(id, level.index)).map(([id, f]) => ({ id, name: f[lang] || f.en, icon: f.icon, cost: FOOD_SHOP[id]?.cost || 0 })),
@@ -46149,8 +46159,9 @@ function soulNow() {
     today: { ...t, work: r(t.work), music: r(t.music), late: r(t.late) },
     mic: !!activity.mic,
     quiet: quietNow(loadDb().soul),
-    game: desktopHunt?.kind || soul.game?.kind || "",
-    gameProgress: desktopHunt ? { found: desktopHunt.found, needed: desktopHunt.needed, hidden: desktopHunt.hidden, cancelling: desktopHunt.cancelRequested } : null,
+    game: desktopHunt?.kind || soul.game?.kind || (activeTableGame()?soul.tableRound.kind:""),
+    gameInvitation:gameInvitation(),
+    gameProgress: desktopHunt ? { found: desktopHunt.found, needed: desktopHunt.needed, hidden: desktopHunt.hidden, cancelling: desktopHunt.cancelRequested, preparing:!desktopHunt.readyAt } : null,
     gameResult: soul.gameResult,
     hunger: r(soul.hunger),
     health: r(soul.health ?? 100),
@@ -46377,7 +46388,7 @@ function hideStart(now = Date.now(), random = Math.random) {
     loadSoul();
   if (!alive(soul))
     return { ok: false, note: "unavailable" };
-  if (desktopHunt || soul.game || finishingGame || activeHideRound(now))
+  if (desktopHunt || soul.game || finishingGame || activeHideRound(now) || activeTableGame(now))
     return { ok: false, note: "busy" };
   const spots = [0, 1, 2, 3];
   let offset = 950;
@@ -46435,6 +46446,84 @@ function hideReward(won, now = Date.now()) {
   return { ok: true, outcome: won ? "win" : "miss", coins };
 }
 var desktopHunt = null;
+var CL_GAMES = require("./games.js");
+var TABLE_NAMES = {
+  ru:{pattern:"Повтори узор",pairs:"Найди пары",catch:"Поймай сердечко",hide:"Прятки"},
+  en:{pattern:"Repeat the pattern",pairs:"Find the pairs",catch:"Catch the heart",hide:"Hide and Seek"},
+  ja:{pattern:"パターンを覚えて",pairs:"ペア探し",catch:"ハートをつかまえて",hide:"かくれんぼ"}
+};
+var TABLE_LINES={
+ ru:{pattern:["Я покажу узор, а ты повтори!","Давай проверим память: повтори за мной.","У меня есть новый узор для тебя. Сыграем?"],pairs:["Я разложила карточки. Найдём пары?","Сыграем в пары? Я уже всё перемешала.","Давай поищем одинаковые карточки вместе."],catch:["Хочешь поймать моё сердечко?","У меня для тебя сердечко. Поймаешь?"],hide:["Может, поиграем в прятки?","Как насчёт поиска моих следов?"]},
+ en:{pattern:["I'll show you a pattern. Can you repeat it?","A little memory challenge?","I've made a new pattern for you. Want to play?"],pairs:["I've shuffled the cards. Shall we find the pairs?","Want to play a matching game?","Let's find matching cards together."],catch:["Want to catch my heart?","I've got a heart for you. Can you catch it?"],hide:["Want to play hide and seek?","How about finding my tracks?"]},
+ ja:{pattern:["パターンを覚えてみて！","記憶ゲームをしない？"],pairs:["カードを混ぜたよ。ペアを探そう？","ペア探しで遊ばない？"],catch:["ハートをつかまえてみる？"],hide:["かくれんぼしない？"]}
+};
+var chooseGame = (rnd=Math.random) => ["pattern","pairs","catch","hide"][Math.min(3,Math.floor(rnd()*4))];
+function gameInvitation(now=Date.now()){
+  const w=soul.wish,s2=loadDb().soul;
+  if(!s2.on||!s2.play||!featOn(s2,"wishes")||w?.kind!=="play"||w.until<=now||!Object.hasOwn(TABLE_NAMES.en,w.game))return null;
+  const l=langOf(s2);return {kind:w.game,name:(TABLE_NAMES[l]||TABLE_NAMES.en)[w.game],until:w.until};
+}
+function canInviteGame(s2,now=Date.now()){
+  return s2.on&&s2.play&&s2.directorMode!=="quiet"&&!s2.vacation&&!quietNow(s2)&&!(s2.dndUntil>now)&&!focused(s2)&&!soul.work&&!soul.sulk&&!tooTired()&&!dozing.on&&!soul.scene&&!soul.chain&&!soul.watching&&!soul.holding&&!directorGame(now)&&!GAMES.has(activity.proc)&&activity.idleSec<300&&!(activity.mic&&s2.calls);
+}
+async function sayGameInvitation(ctx,db){
+  const w=soul.wish,l=langOf(db.soul);
+  if(!w||w.kind!=="play")return false;
+  const lines=(TABLE_LINES[l]||TABLE_LINES.en)[w.game];
+  if(!lines)return say(ctx,db,"wish_play",{force:true});
+  const line=styleText(pick(lines),db.soul.persona,moodOf(soul));
+  // No animation is required; no AI prompt or request is sent.
+  if(db.soul.talk) return speak(ctx,db,line);
+  return false;
+}
+function activeTableGame(now=Date.now()){
+  if(soul.tableRound&&(soul.tableRound.character!==activeCharacter()||now>=soul.tableRound.until+2000)){soul.tableRound=null;}
+  return !!soul.tableRound;
+}
+function cancelTableRound(){
+  const r=soul.tableRound;
+  if(!r)return {ok:false,note:"stale"};
+  soul.tableRound=null;
+  soul.gameResult={kind:r.kind,outcome:"cancelled",coins:0};
+  return {ok:true,outcome:"cancelled"};
+}
+async function tableGame(ctx,p,now=Date.now(),rnd=Math.random){
+  const db=loadDb();
+  switchSoul();
+  if(!soul.at)loadSoul();
+  if(p.action==="start"){
+    if(!db.soul.on)return {ok:false,note:"off"};
+    if(!CL_GAMES.KINDS.includes(p.kind))return {ok:false,note:"unknown"};
+    if(tooTired())return {ok:false,note:"tired"};
+    if(behaviorDirector.requesting||directorGame(now)||reactionPlaying||animationTesting||animationPreview||soul.scene||soul.chain||soul.watching||soul.holding||dozing.on||posingNow())return {ok:false,note:"busy"};
+    const r=CL_GAMES.create(p.kind,now,rnd);
+    r.character=activeCharacter();soul.tableRound=r;soul.gameResult=null;soul.playAt=now;
+    return CL_GAMES.view(r,now);
+  }
+  const r=soul.tableRound;
+  if(!r||r.id!==p.id||r.character!==activeCharacter())return {ok:false,note:"stale"};
+  if(!db.soul.on||tooTired()||posingNow()||p.action==="cancel"){
+    return cancelTableRound();
+  }
+  const result=CL_GAMES.move(r,p,now);
+  if(!result.ok||result.outcome==="playing")return result;
+  soul.tableRound=null;
+  let coins=0;
+  if(result.outcome==="win"||result.outcome==="miss"){
+    if(r.kind==="catch-board")coins=desktopCatchReward(result.outcome==="win").coins;
+    else{
+      diaryToday().played++;soul.played=true;
+      Object.assign(soul,{joy:clamp4(soul.joy+(result.outcome==="win"?12:5)),boredom:clamp4(soul.boredom-15),social:clamp4(soul.social+3)});
+      gainBondOn(soul,result.outcome==="win"?0.4:0.1,dayKey(),"play");
+      if(result.outcome==="win"){coins=miniCoins(soul,dayKey(),2);happened.add("won");}
+      saveSoul();
+    }
+  }
+  soul.gameResult={kind:r.kind,outcome:result.outcome,coins};
+  const l=langOf(db.soul),won=result.outcome==="win",line=(l==="ru"?won?"Отлично сыграли!":"Ничего, в следующий раз получится.":l==="ja"?won?"やったね！":"また遊ぼうね。":won?"Nicely played!":"We'll get it next time.");
+  if(result.outcome!=="cancelled")void speak(ctx,db,line,{source:"game"}).catch(()=>{});
+  return {...result,coins};
+}
 function finishDesktopHunt(session, outcome = "cancelled", note = "") {
   if (!session || desktopHunt !== session)
     return { ok: false, note: "stale" };
@@ -46500,7 +46589,7 @@ function desktopHideStart(ctx, launch = import_node_child_process4.spawn, kind =
     return { ok: false, note: "tired" };
   if (animationPreview && animationPreview.character !== activeCharacter())
     animationPreview = null;
-  if (behaviorDirector.requesting || desktopHunt || soul.game || finishingGame || activeHideRound() || reactionPlaying || animationTesting || animationPreview || soul.scene || soul.chain || soul.watching || soul.holding || dozing.on || !standing())
+  if (behaviorDirector.requesting || desktopHunt || soul.game || finishingGame || activeHideRound() || activeTableGame() || reactionPlaying || animationTesting || animationPreview || soul.scene || soul.chain || soul.watching || soul.holding || dozing.on || (kind==="hide" ? !standing() : posingNow()))
     return { ok: false, note: "busy" };
   const session = {
     kind,
@@ -46533,7 +46622,7 @@ function desktopHideStart(ctx, launch = import_node_child_process4.spawn, kind =
       session.timer = setTimeout(() => stopDesktopHunt(session, "cancelled", note), ms);
       session.timer.unref?.();
     };
-    timeout(18e3, "desktop");
+    timeout(25e3, "desktop");
     session.monitor = setInterval(() => {
       if (!loadDb().soul.on || session.character !== activeCharacter() || !alive(soul) || posingNow())
         stopDesktopHunt(session);
@@ -46623,7 +46712,7 @@ function desktopHideStart(ctx, launch = import_node_child_process4.spawn, kind =
   }
 }
 async function cancelDesktopGame(ctx) {
-  return desktopHunt ? stopDesktopHunt() : cancelGame(ctx);
+  return desktopHunt ? stopDesktopHunt() : activeTableGame() ? cancelTableRound() : cancelGame(ctx);
 }
 var langOf = (s2) => s2.lang && s2.lang !== "auto" ? s2.lang : /^ru/.test(ctxLang) ? "ru" : /^ja/.test(ctxLang) ? "ja" : "en";
 var median = (a) => a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : null;
@@ -46785,7 +46874,7 @@ function relationshipInvite(s2,settings,env,rnd=Math.random) {
   const t=settings?.persona?.traits||CHARACTER_TRAITS[settings?.character]||CHARACTER_TRAITS.cheerful;
   const chance=p.invite*(0.6+(t.energy??50)/100);
   if(rnd()>=chance)return false;
-  r.inviteDay=env.day;r.rev++;s2.wishAt=env.now;s2.wish={kind:"play",until:env.now+20*6e4};return true;
+  r.inviteDay=env.day;r.rev++;s2.wishAt=env.now;s2.wish={kind:"play",game:chooseGame(rnd),until:env.now+20*6e4};return true;
 }
 var relationMetric = (d,id) => Math.max(0,Number(d?.[RELATION_TRADITIONS[id]?.metric])||0);
 function relationshipSet(s2,p,day,today) {
@@ -48088,9 +48177,10 @@ async function extrasTick(ctx, db, e) {
   }
   if (featOn(s2, "wishes") && !focused(s2) && here && !soul.wish && mood !== "sleepy" && !quietNow(s2) && !GAMES.has(activity.proc) && now - soul.wishAt > minutes(...relationStage(soul).wish)) {
     soul.wishAt = now;
-    const kinds = relationshipWishKinds(soul,s2,e);
+    const kinds = relationshipWishKinds(soul,s2,e).filter(k=>k!=="play"||canInviteGame(s2,now));
     soul.wish = { kind: pick(kinds), until: now + 20 * 6e4 };
-    await say(ctx, db, `wish_${soul.wish.kind}`, { force: true });
+    if(soul.wish.kind==="play"){soul.wish.game=chooseGame();saveSoul();await sayGameInvitation(ctx,db);}
+    else await say(ctx, db, `wish_${soul.wish.kind}`, { force: true });
     return true;
   }
   if (featOn(s2, "gifts") && !focused(s2) && here && now - soul.giftAt > minutes(2 * 1440, 4 * 1440)) {
@@ -48706,7 +48796,7 @@ async function soulTick(rawCtx) {
   try {
     directorSync();
     switchSoul();
-    if (!desktopHunt && !soul.game && !posingNow() && loadDb().soul.on) await wakeTick(directorContext(rawCtx));
+    if (!desktopHunt && !activeTableGame() && !soul.game && !posingNow() && loadDb().soul.on) await wakeTick(directorContext(rawCtx));
     return await soulTickBody(directorContext(rawCtx));
   } finally { behaviorDirector.tick=false; }
 }
@@ -48722,12 +48812,14 @@ async function soulTickBody(ctx) {
   if (!s2.on) {
     soul.scene=null; soul.chain=null; soul.holding=null; dozing.on=false;
     soul.hideRound = null;
+    soul.tableRound = null;
     soul.guessGame = null;
     await cancelGame(ctx);
     return;
   }
   if (desktopHunt)
     return;
+  if (activeTableGame()) { if(tooTired()||posingNow())cancelTableRound(); return; }
   if (posingNow()) {
     await cancelGame(ctx, soul.game, false);
     return;
@@ -48858,7 +48950,7 @@ async function soulTickBody(ctx) {
   if (!directorCurrent(ctx)) return;
   if (soul.game)
     return gameTick(ctx, db, have, now);
-  if (desktopHunt || finishingGame)
+  if (desktopHunt || finishingGame || activeTableGame())
     return;
   if (!alive(soul))
     return spiritTick(ctx, db, { now, here, min, free, have, play });
@@ -49057,10 +49149,10 @@ async function soulTickBody(ctx) {
   const gap = mood === "bored" ? [2, 4] : mood === "sleepy" ? [5, 9] : [3, 7];
   soul.next = now + minutes(gap[0] / pace, gap[1] / pace);
   // The relationship changes initiative, never forcibly launches a pointer game.
-  if (here && free && s2.talk && !s2.vacation && !focused(s2) && !quietNow(s2) && !GAMES.has(activity.proc) && now-(soul.said||0)>10*6e4
+  if (here && free && canInviteGame(s2,now) && now-(soul.said||0)>10*6e4
     && relationshipInvite(soul,s2,{now,day,mood,allowed:true})) {
     saveSoul();
-    await say(ctx,db,"wish_play",{force:true});
+    await sayGameInvitation(ctx,db);
     return;
   }
   if (featOn(s2, "musings") && !focused(s2) && here && now - (soul.musingAt || 0) > 40 * 6e4 && Math.random() < 0.4 * (pers.talk || 1)) {
@@ -49411,6 +49503,7 @@ function getState(ctx) {
     restless: Math.round(soul.restless),
     hobby: soul.hobby ? HOBBIES[soul.hobby.kind]?.[lang] || soul.hobby.kind : "",
     wish: soul.wish?.kind || "",
+    gameInvitation: gameInvitation(),
     sulk: soul.sulk,
     pomo: soul.pomo,
     weather: soul.weather,
@@ -49744,7 +49837,7 @@ async function miniGame(ctx, kind, move, { aloud = true } = {}) {
   switchSoul();
   if (!soul.at)
     loadSoul();
-  if (!alive(soul) || desktopHunt || soul.game || finishingGame || activeHideRound())
+  if (!alive(soul) || desktopHunt || soul.game || finishingGame || activeHideRound() || activeTableGame())
     return { ok: false, note: "busy" };
   let r = null, line = "", won = false, coins = 0;
   if (kind === "rps") {
@@ -50407,7 +50500,8 @@ var app = plugin({
           { id: "card", label: "\u0415\u0451 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 / Her state", url: "widget.html", previewUrl: "widget.html?sample=1", appearance: "card", defaultW: 4, defaultH: 3, minW: 3, minH: 2, maxW: 8, maxH: 6, minPixelWidth: 240, minPixelHeight: 150 },
           { id: "icon", label: "\u041B\u0438\u0446\u043E / Her face", url: "widget.html", previewUrl: "widget.html?sample=1", appearance: "icon", defaultW: 2, defaultH: 2, minW: 2, minH: 2, maxW: 2, maxH: 2, fixedSize: true, minPixelWidth: 90, minPixelHeight: 90 }
         ],
-        surfaces: [{ id: "details", label: "Companion Life", url: "widget.html", kind: "modal", width: 480, height: 460, minWidth: 320, minHeight: 300, maxWidth: 640, maxHeight: 680 }],
+        surfaces: [{ id: "details", label: "Companion Life", url: "widget.html", kind: "modal", width: 480, height: 460, minWidth: 320, minHeight: 300, maxWidth: 640, maxHeight: 680 },
+          {id:"games",label:"Мини-игры / Games",url:"games-widget.html",kind:"modal",width:520,height:550,minWidth:320,minHeight:340,maxWidth:720,maxHeight:760}],
         configFields: []
       }
     }, {
@@ -50963,6 +51057,12 @@ var app = plugin({
         return true;
       },
       // a little game right away (from the page)
+      tableGame: async (p,ctx)=>tableGame(ctx,p||{}),
+      declineGame: async (p)=>{
+        const w=gameInvitation();
+        if(!w||w.kind!==p.kind||w.until!==p.until)return {ok:false,note:"stale"};
+        soul.wish=null;saveSoul();return {ok:true};
+      },
       cancelGame: async (_p, ctx) => cancelDesktopGame(ctx),
       desktopHideStart: async (_p, ctx) => desktopHideStart(ctx),
       playGame: async (p, ctx) => {
@@ -51048,7 +51148,7 @@ var internals = {
   startChain,
   chainTick,
   stageStep,
-  miniGame,
+  miniGame, tableGame, activeTableGame, gameInvitation, canInviteGame,
   visitOut,
   visitIn,
   nearState,

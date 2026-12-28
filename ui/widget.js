@@ -34,7 +34,7 @@ function paint(el, plain) {
   el.className = small ? "icon" : big ? "big" : "card";
   if (small) {
     el.innerHTML = `${face()}<div class="mood">${t.mood[s.mood]}</div>${low ? `<div class="need">${iconSvg(`n_${low}`)}${t.bars[low]} ${s.bars[low]}</div>` : ""}`;
-    el.title = s.words || "";
+    el.title = s.gameInvitation?.name || s.words || "";
     return;
   }
   const sub = [s.doing, s.level, t.days(s.days), s.goals ? t.goals(...s.goals) : ""].filter(Boolean).join(" · ");
@@ -42,6 +42,7 @@ function paint(el, plain) {
   el.innerHTML = `<div class="head">${face()}<div class="who"><div class="mood">${s.on ? t.mood[s.mood] : t.off}</div><div class="sub" title="${wesc(sub)}">${s.voiceOff && !big && plain > 3 ? `<span title="${wesc(t.voiceOff)}">🔇</span> ` : ""}${wesc(sub)}</div></div>${!big && plain > 1 ? `<div class="row tight">${buttons(true)}</div>` : ""}</div>
     <div class="bars">${keys.map(bar).join("")}</div>
     ${s.voiceOff && (big || plain < 4) ? `<div class="warn">🔇 ${t.voiceOff}</div>` : ""}${s.words && plain < 5 ? `<div class="say ${plain > 3 ? "one" : ""}" title="${wesc(s.words)}">${wesc(s.words)}</div>` : ""}
+    ${s.gameInvitation && s.gameInvitation.until>Date.now() && (big||plain<4) ? `<div class="row"><button ${busy||ctx.preview?"disabled":""} onclick="games()">🎮 ${wesc(s.gameInvitation.name)} · ${s.lang==="ru"?"Сыграем?":"Play?"}</button></div>`:""}
     ${s.next && (big || plain < 1) ? `<div class="sub">${wesc(t.next(s.next.time, s.next.text))}</div>` : ""}
     ${big ? `<h3>${t.foods}</h3><div class="list">${s.foods.map((f) => `<button ${busy ? "disabled" : ""} onclick="feedHer('${f.id}')">${f.icon} ${wesc(f.name)}${f.cost ? ` · ${f.cost} 🪙` : ""}</button>`).join("")}</div>
       <h3>${t.items}</h3><div class="list">${s.items.map((i) => `<button ${busy || i.wait ? "disabled" : ""} onclick="give('${i.id}')">${i.icon} ${wesc(i.name)}</button>`).join("")}</div><div class="foot" role="status">${wesc(note)}</div>`
@@ -75,6 +76,7 @@ async function act(method, params) {
 const feedHer = (food) => act("widgetFeed", { food });
 const give = (id) => act("widgetGive", { id });
 const more = () => window.astra.widget?.openSurface("details").catch(() => {});
+const games = () => window.astra.widget?.openSurface("games").catch(() => {});
 (async () => {
   try {
     ctx = { ...ctx, ...(await window.astra.widget.getContext()) };

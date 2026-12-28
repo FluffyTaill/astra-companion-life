@@ -24,9 +24,9 @@ const I18N = {
     rules: "Когда говорить и что замечать",
     quiet: "Тихие часы", quietFrom: "с", quietTo: "до", calls: "Молчит, пока микрофон занят (созвон)",
     games: "В играх болеет за тебя и спрашивает, как прошло", questions: "Задаёт тебе вопросы", play: "Мини-игры с курсором",
-    playTitle: "Мини-игры", playHint: "Прятки: поймай три розовых следа из пяти. В «Поймай сердечко» нажми на настоящее сердечко на экране.",
+    playTitle: "Мини-игры", playHint: "Прятки и сердечко — на рабочем столе. Две новые игры для спокойного перерыва — на игровом поле.",
     playHide: "▶ Прятки", playCatch: "▶ Поймай сердечко",
-    pointerActive: "Поймай появившееся сердечко на экране за 8 секунд.",
+    pointerActive: "Нажми на розовое сердечко на рабочем столе за 8 секунд.",
     pointerWin: "Сердечко поймано!", pointerMiss: "Сердечко улетело.",
     pointerCancelled: "Раунд прерван.",
     hideActive: "Ищи следы", hideVisible: "Аватар не удалось скрыть безопасно", gameEnding: "Завершаю игру…", hideWin: "Нашёл её!", hideMiss: "Она спряталась!", desktopError: "Не удалось показать следы на рабочем столе. Проверь запуск PowerShell.", pointerCancel: "Отменить игру", pointerFail: { desktop: "Не удалось запустить прятки на рабочем столе.", pointer: "Астра пока не передаёт положение курсора. Проверь, что аватар виден.", cancelled: "Игра отменена.", busy: "Сейчас аватар занят.", off: "Сначала включи Companion Life.", animation: "Не удалось запустить анимацию. Проверь набор аватара.", commands: "Команды анимаций не подключены. Открой «Настройка» и проверь их." },
@@ -61,7 +61,7 @@ const I18N = {
     rules: "When to talk and what to notice",
     quiet: "Quiet hours", quietFrom: "from", quietTo: "to", calls: "Quiet while a microphone is in use (a call)",
     games: "Cheers in games and asks how it went", questions: "Asks you things", play: "Little games with the pointer",
-    playTitle: "Little games", playHint: "Hide and Seek: find three of five pink clues. Catch the Heart: click the heart on your desktop.",
+    playTitle: "Little games", playHint: "Hide and Seek and Catch the Heart are desktop games. Two more games are ready on the board.",
     playHide: "▶ Hide and Seek", playCatch: "▶ Catch the Heart",
     pointerActive: "Click the heart appearing on your desktop within 8 seconds.",
     pointerWin: "You caught the heart!", pointerMiss: "The heart flew away.",
@@ -329,10 +329,16 @@ async function setAppearance(patch) {
 function playCard() {
   const { game, gameResult: r, gameProgress: progress } = st.soul?.now || {};
   const status = gameStatus(game, r, progress);
+  const t=TableGames.copy[lang]||TableGames.copy.en;
   return `<div class="card">
     <h2>${T("playTitle")}</h2>
     <div class="muted" style="margin-bottom:10px">${T("playHint")}</div>
     <div class="row"><button class="btn" id="hide-start" onclick="playGame('hide')"${game || catchBusy ? " disabled" : ""}>${T("playHide")}</button><button class="btn" id="catch-start" onclick="playGame('catch')"${game || catchBusy ? " disabled" : ""}>${T("playCatch")}</button><button class="btn" id="catch-cancel" onclick="cancelPointerGame()"${game && !catchBusy ? "" : " hidden"}>${T("pointerCancel")}</button></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="pattern-start" onclick="openTableGame('pattern')" ${game||catchBusy?"disabled":""}>✦ ${t.pattern}</button>
+      <button class="btn" id="pairs-start" onclick="openTableGame('pairs')" ${game||catchBusy?"disabled":""}>◆ ${t.pairs}</button>
+      <button class="btn" id="catch-board-start" onclick="openTableGame('catch-board')" ${game||catchBusy?"disabled":""}>${lang==="ru"?"♡ Сердечко на поле":"♡ Heart on board"}</button>
+    </div>
     <div class="muted" id="catch-status" style="margin-top:8px" role="status">${esc(status)}</div>
   </div>`;
 }
@@ -861,14 +867,32 @@ function openHideGame() {
   dialog.addEventListener("close", unmount, { once: true });
   dialog.showModal();
 }
+function inviteCard(){
+  const inv=st.soul?.now?st.soul.now.gameInvitation:st.gameInvitation;
+  if(!inv||inv.until<=Date.now()||!["pattern","pairs","catch","hide"].includes(inv.kind))return "";
+  const t=TableGames.copy[lang]||TableGames.copy.en;
+  return `<div class="tg-offer"><div><b>${t.offer}</b> ${esc(t[inv.kind])}</div><div class="tg-actions"><button class="btn primary" onclick="acceptGameInvite('${inv.kind}')">${t.start}</button><button class="btn" onclick="declineGameInvite('${inv.kind}',${Number(inv.until)})">${t.later}</button></div></div>`;
+}
+function acceptGameInvite(kind){openWindow("play");return ["pattern","pairs"].includes(kind)?openTableGame(kind):playGame(kind);}
+async function declineGameInvite(kind,until){try{await call("declineGame",{kind,until});await refresh();}catch{toast(T("notNow"));}}
+function openTableGame(kind){
+  if(!["pattern","pairs","catch-board"].includes(kind)||catchBusy)return;
+  const d=document.getElementById("table-dialog");if(d.open)return;
+  const t=TableGames.copy[lang]||TableGames.copy.en;
+  d.setAttribute("aria-label",t[kind]);
+  const dispose=TableGames.mount(d,{language:lang,kind,call,close:()=>d.close()});
+  d.addEventListener("close",()=>{dispose();void refresh().catch(()=>{});},{once:true});
+  d.showModal();
+}
 async function playGame(kind) {
   if (catchBusy) return;
   catchBusy = true;
   document.getElementById("catch-start")?.setAttribute("disabled", "");
   document.getElementById("hide-start")?.setAttribute("disabled", "");
+  for(const id of ["pattern-start","pairs-start","catch-board-start"])document.getElementById(id)?.setAttribute("disabled","");
   try {
     const r = await call(kind === "hide" ? "desktopHideStart" : "playGame", { kind });
-    if (!r?.ok) toast(r?.note === "tired" ? T("tired") : T("pointerFail")[r?.note] || T("notNow"));
+    if (!r?.ok) toast(kind==="catch"&&r?.note==="desktop"?(TableGames.copy[lang]||TableGames.copy.en).desktopFail:r?.note === "tired" ? T("tired") : T("pointerFail")[r?.note] || T("notNow"));
     else await refresh();
   } catch { toast(T("notNow")); }
   finally { catchBusy = false; updateCatchCard(); }
@@ -884,14 +908,20 @@ function updateCatchCard() {
   const n = st.soul?.now || {}, start = document.getElementById("catch-start"), cancel = document.getElementById("catch-cancel"), status = document.getElementById("catch-status");
   if (!start || !cancel || !status) return;
   start.disabled = catchBusy || !!n.game;
-  const hide = document.getElementById("hide-start");
-  if (hide) hide.disabled = start.disabled;
+  for(const id of ["hide-start","pattern-start","pairs-start","catch-board-start"]){
+    const el=document.getElementById(id);if(el)el.disabled=start.disabled;
+  }
   cancel.hidden = !n.game || catchBusy;
   status.textContent = gameStatus(n.game, n.gameResult, n.gameProgress);
   if (n.gameProgress?.cancelling) cancel.disabled = true; else cancel.disabled = false;
 }
 function gameStatus(game, r, progress) {
   if (progress?.cancelling) return T("gameEnding");
+  const t=TableGames.copy[lang]||TableGames.copy.en;
+  if(progress?.preparing)return lang==="ru"?"Открывается игровое окно…":"Opening game overlay…";
+  if(["pattern","pairs","catch-board"].includes(game))return t[game];
+  if(["pattern","pairs","catch-board"].includes(r?.kind))return (t[r.outcome]||"")+(r.coins?T("mCoins")(r.coins):"");
+  if(r?.kind==="catch"&&r.note==="desktop")return t.desktopFail;
   if (game === "hide") return T("hideActive") + ` ${progress?.found ?? 0}/${progress?.needed ?? 3}` + (progress?.hidden === false ? " · " + T("hideVisible") : "");
   if (game) return T("pointerActive");
   if (r?.outcome === "win") return T(r.kind === "hide" ? "hideWin" : "pointerWin") + (r.coins ? T("mCoins")(r.coins) : "");

@@ -62,6 +62,7 @@ function needsPanel() {
       <div style="flex:1;min-width:180px"><div class="mood">${T("moodNow")[mood]}</div><div class="muted">${esc(st.level?.name || "")} · ${T("together")(N.together || 1)}${Z().dayMood && !dead ? ` · ${Z().dayMood.icon} ${T("dayIs")(esc(Z().dayMood.name))}` : ""} · ${T("coins")(N.coins ?? st.coins ?? 0)}</div></div>
       <div class="row">${[["feed", "🍙"], ["play", "🎲"], ["talk", "💬"], ["watch", "🎬"]].map(([k, i]) => `<button class="btn quick" style="--h:${ICON_HUE[k]}" ${dead ? "disabled" : ""} onclick="${k === "talk" ? "talkNow()" : `openWindow('${k}')`}">${iconSvg(k, i)}${T("quick")[k]}</button>`).join("")}</div></div>
     ${S.on ? "" : `<div class="notice" style="margin:12px 0 0">${T("offNow")} <button class="btn primary" onclick="setSoul({on: true})">${T("turnOn")}</button></div>`}
+    ${inviteCard()}
     <div class="bars">${["full", "energy", "health", "joy", "social", "busy", "bond"].map(bar).join("")}</div>
     ${chips.length ? `<div class="needs-chips">${chips.map((c) => `<span>${c}</span>`).join("")}</div>` : ""}</section>`;
 }
@@ -79,7 +80,7 @@ const SECTIONS = {
     remind: { icon: "⏰", body: () => remindCard(), note: () => `${(N().reminders || []).length}`, dot: () => (N().reminders || []).some((r) => r.at - Date.now() < 3600000) },
     feed: { icon: "🍙", feats: ["selfCare"], body: () => feedCard(), note: () => `${T("bars").full}: ${Math.round(100 - (st.soul?.now?.hunger ?? st.hunger ?? 0))}`, dot: () => (st.soul?.now?.hunger ?? st.hunger ?? 0) > 75 },
     presents: { icon: "🎀", body: () => presentsCard(), note: () => T("coins")(st.soul?.now?.coins ?? st.coins ?? 0) },
-    play: { icon: "🎲", feats: ["wishes"], body: () => playCard() + miniCard() },
+    play: { icon: "🎲", feats: ["wishes"], body: () => playCard() + miniCard(), dot:()=>!!st.soul?.now?.gameInvitation },
     watch: { icon: "🎬", body: () => watchCard(), note: () => (st.watching ? T("tileLeft")(st.watching.left) : ""), dot: () => !!st.watching },
     story: { icon: "📖", feats: ["story", "secrets"], body: () => storyWindow(), note: () => `${J().story?.shown?.length || 0}/${J().story?.total || 0}` },
     dream: { icon: "🌠", feats: ["dream"], body: () => dreamCard(), note: () => (J().dream ? `${J().dream.part}%` : "") },
@@ -157,7 +158,7 @@ function closeWindow() {
   document.getElementById(`tile-${was}`)?.focus();
 }
 document.addEventListener("keydown", (e) => {
-  if (!win) return;
+  if (!win||document.getElementById("table-dialog")?.open) return;
   if (e.key === "Escape") closeWindow();
   // the tab key stays inside the window
   if (e.key === "Tab") {

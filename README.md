@@ -323,3 +323,11 @@ your own phrases, settings export/import, a two-week chart, "do not disturb" (al
 the tone of your chat messages (read locally) and lines written by Astra's AI (catalog version only). Needs the character's own pack and two Astra commands the
 page creates. Reads only the input idle time, the foreground process, the pointer position and the avatar engine's
 lines in Astra's log; sends nothing anywhere.
+
+### Мини-игры в 1.8.4
+
+- **Поймай сердечко** — нативное окно на рабочем столе, без принудительной анимации кистей. Если поверх рабочего стола оно не появляется, доступно запасное «Сердечко на поле».
+- **Повтори узор** — запомни и повтори порядок символов, 4 этапа (3–6 символов).
+- **Найди пары** — четыре пары карточек за девять попыток.
+- Персонаж предлагает конкретную игру сам, когда не занят, с учётом настроения, настроек, режима тишины и перерыва. Принять или отложить приглашение можно в Companion Life или через игровой экран виджета. Автоматического запуска нет.
+- Прогресс и награда проверяются в процессе плагина; результат нельзя начислить повторным кликом. Общий прежний лимит игровых монет сохранён.
