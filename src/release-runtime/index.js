@@ -43222,6 +43222,7 @@ function parseMedia(line) {
   }
 }
 function watchMedia(onMedia) {
+  if(CL_PLATFORM.linux)return CL_PLATFORM.poll(CL_PLATFORM.mediaSample,onMedia,12000);
   let child = null, stopped = false;
   const start = () => {
     if (stopped)
@@ -43420,6 +43421,7 @@ $p.Param[0] = New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Enco
 $m = New-Object IO.MemoryStream; $out.Save($m, $codec, $p)
 [Console]::Out.WriteLine([Convert]::ToBase64String($m.ToArray()))`;
 function frontWindow({ text = false, side = 1280 } = {}) {
+  if(CL_PLATFORM.linux)return Promise.resolve({private:true,unavailable:true,base64:""});
   return new Promise((resolve2, reject) => {
     const child = import_node_child_process2.spawn(
       "powershell.exe",
@@ -43734,6 +43736,7 @@ var import_node_path2 = __toESM(require("node:path"));
 var DEEDS = ["musicCall", "musicNight", "screenOff", "notes", "noteDesk", "wallpaper", "morning"];
 var deedOn = (s2, id) => s2.deeds?.[id] === true;
 function runPs(script, env = {}) {
+  if(CL_PLATFORM.linux)return Promise.resolve("");
   return new Promise((resolve2) => {
     const child = import_node_child_process3.execFile(
       "powershell.exe",
@@ -43745,6 +43748,7 @@ function runPs(script, env = {}) {
   });
 }
 function runExe(file, args) {
+  if(CL_PLATFORM.linux)return file==="explorer.exe"&&args.length===1?CL_PLATFORM.open(args[0]):Promise.resolve(false);
   return new Promise((resolve2) => {
     try {
       const child = import_node_child_process3.spawn(file, args, { detached: true, stdio: "ignore", windowsHide: false });
@@ -43765,26 +43769,27 @@ function keyScript(kind) {
   return `Add-Type -Namespace CL -Name Keys -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);'
 1..${k[1]} | ForEach-Object { [CL.Keys]::keybd_event(${k[0]}, 0, 0, [UIntPtr]::Zero); [CL.Keys]::keybd_event(${k[0]}, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }`;
 }
-var pressKey = async (kind) => MEDIA_KEYS[kind] ? (await io.ps(keyScript(kind)), true) : false;
+var pressKey = async (kind) => CL_PLATFORM.linux ? CL_PLATFORM.key(kind) : MEDIA_KEYS[kind] ? (await io.ps(keyScript(kind)), true) : false;
 var SCREEN_OFF_PS = `Add-Type -Namespace CL -Name Scr -MemberDefinition '[DllImport("user32.dll")] public static extern int PostMessage(int h, int m, int w, int l);'
 [CL.Scr]::PostMessage(0xffff, 0x0112, 0xF170, 2) | Out-Null`;
-var screenOff = async () => (await io.ps(SCREEN_OFF_PS), true);
+var screenOff = async () => CL_PLATFORM.linux ? false : (await io.ps(SCREEN_OFF_PS), true);
 var TOAST_PS = `Add-Type -AssemblyName System.Windows.Forms; Add-Type -AssemblyName System.Drawing
 $n = New-Object System.Windows.Forms.NotifyIcon
 $n.Icon = [System.Drawing.SystemIcons]::Information; $n.Visible = $true
 $n.ShowBalloonTip(9000, $env:CL_TITLE, $env:CL_TEXT, 'None'); Start-Sleep -Seconds 10; $n.Dispose()`;
-var notify = async (title, text) => (await io.ps(TOAST_PS, { CL_TITLE: String(title || "Companion Life").slice(0, 60), CL_TEXT: String(text || "").slice(0, 240) }), true);
+var notify = async (title, text) => CL_PLATFORM.linux ? CL_PLATFORM.notify(title,text) : (await io.ps(TOAST_PS, { CL_TITLE: String(title || "Companion Life").slice(0, 60), CL_TEXT: String(text || "").slice(0, 240) }), true);
 var WALL_GET_PS = `[Console]::OutputEncoding = [Text.Encoding]::UTF8; (Get-ItemProperty 'HKCU:\\Control Panel\\Desktop').WallPaper`;
 var WALL_SET_PS = `Add-Type -Namespace CL -Name Wall -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int SystemParametersInfo(int a, int b, string p, int f);'
 [CL.Wall]::SystemParametersInfo(20, 0, $env:CL_FILE, 3) | Out-Null`;
 var wallpaperNow = () => io.ps(WALL_GET_PS);
-var setWallpaper = async (file) => (await io.ps(WALL_SET_PS, { CL_FILE: file }), true);
+var setWallpaper = async (file) => CL_PLATFORM.linux ? false : (await io.ps(WALL_SET_PS, { CL_FILE: file }), true);
 var shutdownIn = (min) => io.exe("shutdown.exe", ["/s", "/t", String(Math.max(1, Math.min(600, Math.round(min))) * 60)]);
 var shutdownCancel = () => io.exe("shutdown.exe", ["/a"]);
 function cleanTarget(t) {
   const x = String(t || "").trim().replace(/^"|"$/g, "").slice(0, 260);
   if (/^https?:\/\/[^\s"<>|]+$/i.test(x))
     return x;
+  if (CL_PLATFORM.linux && /^\/[^\x00-\x1f]*$/.test(x)) return x;
   if (/^[a-zA-Z]:\\[^"<>|*?]*$/.test(x))
     return x;
   return "";
@@ -44751,15 +44756,16 @@ var star_default = __toBinaryNode("iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLA
 var firefly_default = __toBinaryNode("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");
 
 // src/index.ts
-var CFG = import_node_path3.join(process.env.APPDATA || "", "astra", "astra", "config");
+var CL_PLATFORM = require("./platform.js");
+var CFG = CL_PLATFORM.config;
 var PACK_ROOT = import_node_path3.join(CFG, "companion", "pack");
 var DATA = import_node_path3.join(CFG, "companion-life");
 var SETTINGS_FILE = import_node_path3.join(DATA, "settings.json");
 var SOUL_FILE = import_node_path3.join(DATA, "soul.json");
-var DOCS = process.env.COMPANION_LIFE_DOCS || import_node_path3.join(process.env.USERPROFILE || process.env.HOME || ".", "Documents", "Companion Life");
+var DOCS = CL_PLATFORM.docs;
 var AWAY_SEC = 1200;
-var WORK_FLAG = import_node_path3.join(process.env.APPDATA || "", "astra", "work_mode.on");
-var POSE_FLAG = import_node_path3.join(process.env.APPDATA || "", "astra", "avatar_pose.on");
+var WORK_FLAG = import_node_path3.join(CL_PLATFORM.markerRoot, "work_mode.on");
+var POSE_FLAG = import_node_path3.join(CL_PLATFORM.markerRoot, "avatar_pose.on");
 function posingNow() {
   try {
     return Date.now() - import_node_fs3.statSync(POSE_FLAG).mtimeMs < 3 * 6e4;
@@ -44768,7 +44774,7 @@ function posingNow() {
   }
 }
 var WORK_STATE = "as_work";
-var STUDIO_WORK_FILE = import_node_path3.join(process.env.APPDATA || "", "astra", "anim_studio_work.json");
+var STUDIO_WORK_FILE = import_node_path3.join(CL_PLATFORM.markerRoot, "anim_studio_work.json");
 var ASTRA_WORK_NAME = /^as_work(?:_(?:browser|files|app|music|video|code))?$/;
 var WORK_EVENT_TTL = 20*60*1000;
 // This short-lived, read-only handshake is optional: native engine observations work
@@ -44898,6 +44904,7 @@ function loadDb() {
   return { soul: soul2 };
 }
 function saveSettings(s2) {
+  if(CL_PLATFORM.linux&&!guard.test&&!guard.secret)throw new Error("integrity-storage-unavailable");
   if (guard.mark)
     s2.tampered = guard.mark;
   if (guard.sealed)
@@ -45392,6 +45399,7 @@ var guard = { ready: false, secret: "", sealed: false, mark: null, written: {}, 
 var SEAL_PATHS = () => ({ dataKey: import_node_path3.join(DATA, ".key"), docsKey: import_node_path3.join(DOCS, ".key"), docsMark: import_node_path3.join(DOCS, ".state") });
 var sha = (t) => import_node_crypto.createHash("sha256").update(t).digest("hex");
 function runSeal(op, extra = {}) {
+  if(CL_PLATFORM.linux)return Promise.resolve(CL_PLATFORM.seal(op,extra,DATA));
   return new Promise((resolve2) => {
     import_node_child_process4.execFile(
       "powershell.exe",
@@ -45419,7 +45427,7 @@ async function startSeal() {
   guard.secret = /^[0-9a-f]{64}$/.test(secret || "") ? secret : "";
   guard.sealed = sealed === "1" || !!settings.sealed;
   const mark = markOf(parse2(regMark), parse2(fileMark), settings.tampered);
-  guard.ready = true;
+  guard.ready = !CL_PLATFORM.linux || !!guard.secret;
   if (mark)
     setMark(mark.why, mark.at);
 }
@@ -45580,6 +45588,7 @@ function loadSoul() {
   Object.assign(soul, { pos: 0, log: "", packStates: null });
 }
 function saveSoul() {
+  if(CL_PLATFORM.linux&&!guard.test&&!guard.secret)return false;
   const out = {};
   for (const k of KEEP)
     out[k] = soul[k];
@@ -45997,6 +46006,7 @@ async function directorMaintain(ctx, now = Date.now()) {
   finally { behaviorDirector.requesting=false; }
 }
 function directorCanMove(ctx,s2,source="") {
+  if(CL_PLATFORM.linux&&(!CL_PLATFORM.capabilities().engine||directorAuto(ctx)&&!activity.seen))return false;
   if (directorBlock(s2,ctx,{movement:true,source})) return false;
   const st = avatarState(), lease = behaviorDirector.motion;
   if (directorAuto(ctx) && !st.at && !guard.test) return false;
@@ -46005,6 +46015,7 @@ function directorCanMove(ctx,s2,source="") {
   return !!lease && directorOwns(lease,st) && ["scene","chain","hold","wake"].includes(source) && (source === "wake" || lease.source === source);
 }
 async function directorMotion(ctx,state,{source="activity",duration=12000,wake=false}={}) {
+  if(CL_PLATFORM.linux&&(!CL_PLATFORM.capabilities().engine||!avatarState().at))return directorNote("unsupported",state);
   const character = directorSync(), now=Date.now(), s2=loadDb().soul, auto=directorAuto(ctx);
   if (!character || !directorCurrent(ctx)) return directorNote("character");
   const reason=directorBlock(s2,ctx,{movement:true,source,wake});
@@ -46108,7 +46119,7 @@ async function moveFor(ctx, text, key = "") {
 async function say(ctx, db, key, { force = false, vars = {} } = {}) {
   const s2 = db.soul, now = Date.now();
   const source = /^(hide|catch)/.test(key) ? "game" : soul.scene ? "scene" : soul.chain ? "chain" : soul.watching ? "watch" : "";
-  if (!directorVoiceReady(ctx,s2,source) || !s2.talk || quietNow(s2) || s2.dndUntil > now || GAMES.has(activity.proc) || activity.idleSec > 300 && !soul.watching)
+  if (!directorVoiceReady(ctx,s2,source) || !s2.talk || quietNow(s2) || s2.dndUntil > now || GAMES.has(activity.proc) || activity.idleSec > 300 && !soul.watching && !(CL_PLATFORM.linux&&!activity.seen&&!directorAuto(ctx)))
     return false;
   if (soul.sulk && key !== "sulk" && key !== "sulkMakeup")
     return false;
@@ -46180,6 +46191,7 @@ function widgetState() {
   const r = routineNow((/* @__PURE__ */ new Date()).getHours()), next = (soul.reminders || []).find((x) => x.at > now && x.at - now < 12 * 36e5), goals = soul.goals || [];
   return {
     lang,
+    platformCapabilities:platformCapabilities(),
     appearance: s2.appearance,
     on: !!s2.on,
     mood,
@@ -46547,7 +46559,7 @@ function gameInvitation(now=Date.now()){
   const l=langOf(s2);return {kind:w.game,name:(TABLE_NAMES[l]||TABLE_NAMES.en)[w.game],until:w.until};
 }
 function canInviteGame(s2,now=Date.now()){
-  return s2.on&&s2.play&&!astraWorkActive(void 0,now)&&s2.directorMode!=="quiet"&&!s2.vacation&&!quietNow(s2)&&!(s2.dndUntil>now)&&!focused(s2)&&!soul.work&&!soul.sulk&&!tooTired()&&!dozing.on&&!soul.scene&&!soul.chain&&!soul.watching&&!soul.holding&&!directorGame(now)&&!GAMES.has(activity.proc)&&activity.idleSec<300&&!(activity.mic&&s2.calls);
+  return (!CL_PLATFORM.linux||activity.seen)&&s2.on&&s2.play&&!astraWorkActive(void 0,now)&&s2.directorMode!=="quiet"&&!s2.vacation&&!quietNow(s2)&&!(s2.dndUntil>now)&&!focused(s2)&&!soul.work&&!soul.sulk&&!tooTired()&&!dozing.on&&!soul.scene&&!soul.chain&&!soul.watching&&!soul.holding&&!directorGame(now)&&!GAMES.has(activity.proc)&&activity.idleSec<300&&!(activity.mic&&s2.calls);
 }
 async function sayGameInvitation(ctx,db){
   const w=soul.wish,l=langOf(db.soul);
@@ -46667,6 +46679,7 @@ function desktopCatchReward(won) {
   return { outcome: won ? "win" : "miss", coins };
 }
 function desktopHideStart(ctx, launch = import_node_child_process4.spawn, kind = "hide") {
+  if(CL_PLATFORM.linux)return {ok:false,note:"desktop",fallback:kind==="hide"?"hide-board":"catch-board"};
   if (!["hide", "catch"].includes(kind))
     return { ok: false, note: "unknown" };
   const db = loadDb();
@@ -47091,6 +47104,7 @@ function whoText(s2) {
 }
 async function lookNow(db, watching = "") {
   const s2 = db.soul, c = eyesOf(s2);
+  if(CL_PLATFORM.linux)return {why:"platform"};
   if (!s2.eyes)
     return { why: "off" };
   if (c.why)
@@ -47230,6 +47244,7 @@ async function watchTick(ctx, db, now) {
 }
 var fan = { server: null, mem: {}, last: 0, started: {}, games: [] };
 function steamFolder() {
+  if(CL_PLATFORM.linux)return ""; // Steam GSI writes are disabled until native Linux paths are verified.
   try {
     const out = import_node_child_process4.execFileSync("reg.exe", ["query", "HKCU\\Software\\Valve\\Steam", "/v", "SteamPath"], { encoding: "utf8", windowsHide: true, timeout: 5e3 });
     return import_node_path3.normalize(/REG_SZ\s+(.+)/.exec(out)?.[1].trim() || "");
@@ -47238,6 +47253,7 @@ function steamFolder() {
   }
 }
 function applyFan(ctx, s2) {
+  if(CL_PLATFORM.linux)return;
   if (s2.fan && !s2.fanToken) {
     s2.fanToken = import_node_crypto.randomBytes(16).toString("hex");
     saveSettings(s2);
@@ -47311,8 +47327,9 @@ while ($true) {
   [Console]::Out.WriteLine("$([Sys]::Volume())|$bat|$ac|$([Sys]::Windows())"); [Console]::Out.Flush()
   Start-Sleep -Seconds 20
 }`;
-var sys = { vol: -1, mute: 0, bat: -1, ac: 1, wins: 0, seen: false };
+var sys = { vol: -1, mute: 0, bat: -1, ac: 1, wins: CL_PLATFORM.linux?-1:0, seen: false };
 function startSys() {
+  if(CL_PLATFORM.linux)return CL_PLATFORM.poll(CL_PLATFORM.sysSample,(v)=>{sys=v;},20000);
   const child = import_node_child_process4.spawn(
     "powershell.exe",
     ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", SYS_PS],
@@ -47475,6 +47492,7 @@ function astraSync(s2) {
   return { same: flat(mine) === flat(theirs), empty: !theirs, text: mine };
 }
 function toClipboard(text) {
+  if(CL_PLATFORM.linux)return CL_PLATFORM.clipboard(text);
   return new Promise((resolve2, reject) => {
     const child = import_node_child_process4.execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "[Console]::InputEncoding = [Text.Encoding]::UTF8; Set-Clipboard -Value ([Console]::In.ReadToEnd())"], { windowsHide: true, timeout: 15e3 }, (e) => e ? reject(e) : resolve2(true));
     child.stdin.end(text, "utf8");
@@ -47520,7 +47538,7 @@ function turnTraits(s2, traits = {}) {
 }
 async function speak(ctx, db, text, { quiet = false, games = false, source = "" } = {}) {
   const s2 = db.soul;
-  if (!text || !s2.talk || activity.mic && s2.calls || s2.dndUntil > Date.now() || activity.idleSec > 300 && !soul.watching && !games)
+  if (!text || !s2.talk || activity.mic && s2.calls || s2.dndUntil > Date.now() || activity.idleSec > 300 && !soul.watching && !games && !(CL_PLATFORM.linux&&!activity.seen&&!directorAuto(ctx)))
     return false;
   if (!quiet && (quietNow(s2) || GAMES.has(activity.proc) && !games))
     return false;
@@ -48210,7 +48228,7 @@ async function extrasTick(ctx, db, e) {
       await say(ctx, db, "batteryLow", { force: true });
       return true;
     }
-    if (soul.batLow && sys.ac) {
+    if (soul.batLow && sys.ac && (!CL_PLATFORM.linux||sys.bat>=0)) {
       soul.batLow = false;
       await say(ctx, db, "batteryOk", { force: true });
       return true;
@@ -48485,6 +48503,7 @@ function lifeBlock(text, s2, hour) {
   return { rows: L2.join("\n"), names, hub };
 }
 function writeLifeBlock(s2, hour = (/* @__PURE__ */ new Date()).getHours()) {
+  if(CL_PLATFORM.linux)return false;
   const f = basePackFile();
   if (!f)
     return false;
@@ -48546,6 +48565,7 @@ ${LIFE_END}
 }
 var lifePack = { pending: false, period: null, checkedAt: 0 };
 async function restartAvatar() {
+  if(CL_PLATFORM.linux)return false;
   behaviorDirector.restarted=true;
   try { await new Promise((r) => import_node_child_process4.execFile(
     "powershell.exe",
@@ -48555,6 +48575,7 @@ async function restartAvatar() {
   )); } finally { behaviorDirector.restarted=false; behaviorDirector.motion=null; soul.packStates=null; }
 }
 async function lifePackTick(s2, now, hour) {
+  if(CL_PLATFORM.linux)return;
   if(astraWorkActive(void 0,now))return;
   if (now - lifePack.checkedAt < 6e4 && !lifePack.pending)
     return;
@@ -48729,6 +48750,7 @@ $b = New-Object System.Drawing.Bitmap $w, $h
 $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen($r.L, $r.T, 0, 0, $b.Size)
 $b.Save('${file.replace(/'/g, "''")}', [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $b.Dispose()`;
 function albumShot(s2, why) {
+  if(CL_PLATFORM.linux)return;
   if (!s2.album)
     return;
   try {
@@ -48767,7 +48789,7 @@ function wordFor(s2, key, vars = {}) {
   const mood = moodOf(soul);
   return styleText(lineFor(s2, key, vars), s2.persona, mood);
 }
-var PLUGIN_VERSION = "1.8.5";
+var PLUGIN_VERSION = "1.8.6";
 var BACKUP_DIR = import_node_path3.join(DOCS, "backups");
 var freshInstall = !import_node_fs3.existsSync(SETTINGS_FILE) && !import_node_fs3.existsSync(SOUL_FILE);
 function listBackups() {
@@ -48810,6 +48832,7 @@ function backupNow(tag = "") {
   return file;
 }
 function restoreBackup(file) {
+  if(CL_PLATFORM.linux&&!guard.test&&!guard.secret)throw new Error("integrity-storage-unavailable");
   const data = JSON.parse(import_node_fs3.readFileSync(file, "utf8"));
   if (data?.app !== "companion-life" || !data.settings)
     throw new Error("not a Companion Life backup");
@@ -48942,7 +48965,7 @@ async function soulTickBody(ctx) {
     loadSoul();
     if (soul.at && now - soul.at > 4 * 36e5)
       Object.assign(soul, { energy: 90, boredom: 20 });
-    if (soul.lastHere && soul.absentPaid !== soul.lastHere && !s2.vacation && alive(soul)) {
+    if ((!CL_PLATFORM.linux||activity.seen) && soul.lastHere && soul.absentPaid !== soul.lastHere && !s2.vacation && alive(soul)) {
       soul.bond = bondAfterAbsence(soul.bond, Math.floor((now - soul.lastHere) / 864e5));
       soul.absentPaid = soul.lastHere;
     }
@@ -48965,8 +48988,9 @@ async function soulTickBody(ctx) {
   applyMedia(s2);
   const ev = soulEvents();
   const st = avatarState();
-  const music = !!st.music && now - st.music < 75e3;
-  const here = activity.idleSec < 120 || !!soul.watching, away = activity.idleSec > 600 && !soul.watching;
+  const music = !!st.music && now - st.music < 75e3 || CL_PLATFORM.linux&&!!media.now?.playing;
+  const knownPresence=!CL_PLATFORM.linux||activity.seen;
+  const here = knownPresence&&activity.idleSec < 120 || !!soul.watching, away = knownPresence&&activity.idleSec > 600 && !soul.watching;
   const today = diaryToday(day);
   if (here) {
     today.work += min;
@@ -49102,7 +49126,7 @@ async function soulTickBody(ctx) {
     return watchTick(ctx, db, now);
   if (soul.scene) return sceneTick(soul.scene.directorAuto===false?directorContext(ctx,"manual-sequence"):ctx,db,now);
   if (soul.chain) return chainTick(soul.chain.directorAuto===false?directorContext(ctx,"manual-sequence"):ctx,db,now);
-  const typingNow = activity.idleSec < 1.5 && activity.path < 30;
+  const typingNow = (!CL_PLATFORM.linux||activity.seen)&&activity.idleSec < 1.5 && activity.path < 30;
   if (typingNow) {
     soul.typing += 2;
     soul.typedAt = now;
@@ -49424,8 +49448,9 @@ while ($true) {
   }
   [Console]::Out.WriteLine("$idle|$name|$path|$turns|$over|$mic|$($pointer -join ',')"); [Console]::Out.Flush()
 }`;
-var activity = { idleSec: 0, proc: "", seen: false, path: 0, turns: 0, over: 0, mic: 0, pointer: [] };
+var activity = { idleSec: CL_PLATFORM.linux?301:0, proc: "", seen: false, path: 0, turns: 0, over: 0, mic: 0, pointer: [] };
 function startWatch(ctx) {
+  if(CL_PLATFORM.linux)return CL_PLATFORM.poll(CL_PLATFORM.activitySample,v=>{activity=v;soulTick(ctx).catch(()=>{});},2000);
   const child = import_node_child_process4.spawn(
     "powershell.exe",
     ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", WATCH_PS],
@@ -49461,7 +49486,7 @@ function startWatch(ctx) {
   child.once("exit", retry);
 }
 async function wakeTick(ctx) {
-  if (!dozing.on || activity.idleSec >= 3)
+  if (CL_PLATFORM.linux&&!activity.seen || !dozing.on || activity.idleSec >= 3)
     return;
   dozing.on = false;
   soul.slept = soul.sleepFrom ? Date.now() - soul.sleepFrom : 0;
@@ -49521,6 +49546,7 @@ function commandsStatus(ctx) {
   return out;
 }
 function createCommands(ctx) {
+  if(CL_PLATFORM.linux&&!CL_PLATFORM.capabilities().engine)throw new Error("platform-engine-unverified");
   const list = readCommands();
   if (!Array.isArray(list))
     throw new Error(`cannot read ${COMMANDS}`);
@@ -49579,6 +49605,7 @@ function getState(ctx) {
   const lang = langOf(db.soul);
   const lv = friendship(soul.bond, lang);
   return {
+    platformCapabilities:platformCapabilities(),
     soul: { ...db.soul, now: soulNow() },
     director: directorView(db.soul),
     journey: journeyState(db.soul, lang),
@@ -49682,6 +49709,7 @@ async function deedSay(ctx, db, key, arg, { quiet = false } = {}) {
   return text;
 }
 function desktopDir() {
+  if(CL_PLATFORM.linux){const d=CL_PLATFORM.desktop();return import_node_fs3.existsSync(d)?d:"";}
   const home = process.env.USERPROFILE || "", one = process.env.OneDrive || "";
   return [import_node_path3.join(home, "Desktop"), one && import_node_path3.join(one, "Desktop"), one && import_node_path3.join(one, "\u0420\u0430\u0431\u043E\u0447\u0438\u0439 \u0441\u0442\u043E\u043B")].find((d) => d && import_node_fs3.existsSync(d)) || "";
 }
@@ -49695,6 +49723,7 @@ async function leaveNote(db, desk) {
   return n.text;
 }
 async function changeWall(ctx, db, part, day, force = false) {
+  if(CL_PLATFORM.linux)return "";
   const m = soul.deedMem ||= {}, f = pickWall(wallFiles(WALL_DIR), part, day);
   if (!f)
     return force ? deedSay(ctx, db, "wallNone") : "";
@@ -49707,11 +49736,13 @@ async function changeWall(ctx, db, part, day, force = false) {
   return deedSay(ctx, db, "wall");
 }
 async function doDeed(ctx, db, a, day) {
+  if(CL_PLATFORM.linux&&["screenOff","wall"].includes(a.do))return;
   if (a.do === "key") {
-    await deedIo("key", pressKey, a.kind);
-    await deedSay(ctx, db, a.say);
-  } else if (a.do === "screenOff")
-    await deedIo("screenOff", screenOff);
+    const ok=await deedIo("key", pressKey, a.kind);
+    if(!CL_PLATFORM.linux||ok)await deedSay(ctx, db, a.say);
+  } else if (a.do === "screenOff") {
+    if(!CL_PLATFORM.linux)await deedIo("screenOff", screenOff);
+  }
   else if (a.do === "note")
     await leaveNote(db, a.desk);
   else if (a.do === "wall")
@@ -49749,7 +49780,7 @@ async function deedsTick(ctx, db, { now, hour, day, music }) {
     vol: sys.seen ? sys.vol : -1,
     game: GAMES.has(activity.proc),
     watching: !!soul.watching,
-    first: activity.idleSec < 5 && hour >= 5,
+    first: (!CL_PLATFORM.linux||activity.seen)&&activity.idleSec < 5 && hour >= 5,
     list: cleanList(s2.deeds?.list)
   });
   for (const a of acts)
@@ -49759,8 +49790,10 @@ async function errand(ctx, kind, arg) {
   const db = loadDb(), s2 = db.soul, now = Date.now();
   if (!soul.at)
     loadSoul();
+  if(CL_PLATFORM.linux&&["screenOff","shutdown","shutdownNo","wall","wallBack"].includes(kind))return {ok:false,note:"platform",text:""};
   if (MEDIA_KEYS[kind]) {
-    await deedIo("key", pressKey, kind);
+    if(CL_PLATFORM.linux&&!await deedIo("key",pressKey,kind))return {ok:false,note:"platform",text:""};
+    if(!CL_PLATFORM.linux)await deedIo("key", pressKey, kind);
     return { ok: true, text: await deedSay(ctx, db, kind) };
   }
   if (kind === "screenOff") {
@@ -50082,7 +50115,7 @@ async function episodesTick(s2, now) {
 }
 function downloadsSince(from) {
   try {
-    const dir = import_node_path3.join(process.env.USERPROFILE || "", "Downloads");
+    const dir = CL_PLATFORM.downloads();
     return import_node_fs3.readdirSync(dir).filter((f) => !PARTIAL.test(f)).map((f) => ({ f, t: import_node_fs3.statSync(import_node_path3.join(dir, f)).mtimeMs })).filter((x) => x.t >= from).sort((a, b) => b.t - a.t).map((x) => fileWord(x.f)).filter(Boolean).slice(0, 6);
   } catch {
     return [];
@@ -50561,13 +50594,10 @@ var app = plugin({
     anim_say_bright: { label: "Companion Life: a phrase to say brightly ({text})", fields: [] }
   },
   onStart: async (ctx) => {
+    if(!CL_PLATFORM.win&&!CL_PLATFORM.linux)throw new Error("Companion Life supports Windows and Linux only");
     ctxLang = ctx.language || "ru";
-    startSeal().catch(() => {
-      guard.ready = true;
-    });
-    setTimeout(() => {
-      guard.ready = true;
-    }, 4e4).unref?.();
+    if(CL_PLATFORM.linux)await startSeal().catch(()=>{guard.ready=false;});
+    else {startSeal().catch(()=>{guard.ready=true;});setTimeout(()=>{guard.ready=true;},4e4).unref?.();}
     config = ctx.config || config;
     const st = loadDb().soul;
     if (st.fan)
@@ -50685,7 +50715,7 @@ var app = plugin({
           loadSoul();
         return giveItem(ctx, p.id ? String(p.id) : freshItem());
       },
-      soulNow: async () => ({ ...soulNow(), voiceOff: !!loadDb().soul.talk && astraVoiceOff() }),
+      soulNow: async () => ({ ...soulNow(), platformCapabilities:platformCapabilities(), voiceOff: !!loadDb().soul.talk && astraVoiceOff() }),
       startWork: async (p, ctx) => {
         const w = startTogether(String(p?.task || ""), Number(p?.minutes) || 50), db = loadDb();
         await speak(ctx, db, workLine("start", w, nearLang(db.soul)), { quiet: true }).catch(() => {
@@ -50815,6 +50845,7 @@ var app = plugin({
       saveCardImage: async (p) => saveCardImage(p.data, p.day),
       openCards: async () => {
         import_node_fs3.mkdirSync(CARDS_DIR, { recursive: true });
+        if(CL_PLATFORM.linux)return CL_PLATFORM.open(CARDS_DIR);
         import_node_child_process4.spawn("explorer.exe", [CARDS_DIR], { detached: true, stdio: "ignore" }).unref();
         return true;
       },
@@ -50862,6 +50893,7 @@ var app = plugin({
         if (!dir)
           return false;
         import_node_fs3.mkdirSync(dir, { recursive: true });
+        if(CL_PLATFORM.linux)return CL_PLATFORM.open(dir);
         import_node_child_process4.spawn("explorer.exe", [dir], { detached: true, stdio: "ignore" }).unref();
         return true;
       },
@@ -50935,6 +50967,7 @@ var app = plugin({
         return true;
       },
       setFan: async (p, ctx) => {
+        if(CL_PLATFORM.linux)return {ok:false,note:"platform"};
         const s2 = loadDb().soul;
         s2.fan = !!p.on;
         saveSettings(s2);
@@ -51050,6 +51083,7 @@ var app = plugin({
       },
       openAlbum: async () => {
         import_node_fs3.mkdirSync(ALBUM_DIR, { recursive: true });
+        if(CL_PLATFORM.linux)return CL_PLATFORM.open(ALBUM_DIR);
         import_node_child_process4.spawn("explorer.exe", [ALBUM_DIR], { detached: true, stdio: "ignore" }).unref();
         return true;
       },
@@ -51064,16 +51098,19 @@ var app = plugin({
         const url = String(p.url || "");
         if (!STARTER_LINKS.some((l) => l.url === url))
           return false;
+        if(CL_PLATFORM.linux)return CL_PLATFORM.open(url);
         import_node_child_process4.spawn("explorer.exe", [url], { detached: true, stdio: "ignore" }).unref();
         return true;
       },
       openBackups: async () => {
         import_node_fs3.mkdirSync(BACKUP_DIR, { recursive: true });
+        if(CL_PLATFORM.linux)return CL_PLATFORM.open(BACKUP_DIR);
         import_node_child_process4.spawn("explorer.exe", [BACKUP_DIR], { detached: true, stdio: "ignore" }).unref();
         return true;
       },
       // the starter set: download (once), switch on, write into her pack, restart the avatar
       starter: async (p) => {
+        if(CL_PLATFORM.linux)return {ok:false,note:"platform"};
         const s2 = loadDb().soul;
         if (!basePackFile())
           return { ok: false, note: "pack" };
@@ -51118,6 +51155,7 @@ var app = plugin({
         return writeCard(s2);
       },
       showCard: async (p) => {
+        if(CL_PLATFORM.linux)return CL_PLATFORM.open(CARD_DIR);
         import_node_child_process4.spawn("explorer.exe", [`/select,${String(p.file || CARD_DIR)}`], { detached: true, stdio: "ignore" }).unref();
         return true;
       },
@@ -51226,7 +51264,20 @@ var app = plugin({
   },
   healthCheck: () => ({ healthy: true, status: "ok" })
 });
+function platformCapabilities(){
+  const cap=CL_PLATFORM.capabilities();
+  // Executable detection is only a candidate. Report system readings as
+  // available once a real sample succeeds; an absent audio server, X11
+  // connection or transient permission failure is not proof of availability.
+  if(CL_PLATFORM.linux)Object.assign(cap,{
+    volume:cap.volume&&sys.vol>=0,mic:cap.mic&&activity.micKnown===true,
+    idle:cap.idle&&activity.seen,presence:cap.presence&&activity.seen,
+    foreground:cap.foreground&&!!activity.proc,windows:cap.windows&&sys.wins>=0
+  });
+  return {...cap,integrity:!CL_PLATFORM.linux||!!guard.secret};
+}
 var internals = {
+  platformCapabilities, startSeal, startWatch, startSys, runSeal,
   directorContext, directorMotion, directorVoice, directorMaintain, directorView, behaviorDirector, astraWorkStatus, astraWorkActive, studioWorkMarker, avatarState,
   workshopView,
   workshopAction,

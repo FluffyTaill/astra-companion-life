@@ -251,6 +251,21 @@ function toast(t) {
 }
 const min = (m) => (m < 60 ? `${m} ${T("min")}` : `${Math.floor(m / 60)} ч ${m % 60 ? `${m % 60} ${T("min")}` : ""}`.trim());
 
+const capOK = keys => CLPlatform.available(st, keys);
+const capReason = keys => CLPlatform.reason(st, keys, lang);
+const capCopy = () => CLPlatform.words(lang);
+const capDisabled = keys => capOK(keys) ? "" : ` disabled title="${esc(capReason(keys))}"`;
+const capNote = keys => capOK(keys) ? "" : `<p class="muted cap-note" role="note">${esc(capReason(keys))}</p>`;
+function capSwitch(keys,on,label,click) {
+  if(capOK(keys)) return sw(on,label,click);
+  return `<div class="opt sw" title="${esc(capReason(keys))}"><div class="switch ${on?"on":""}" role="switch" aria-checked="${!!on}" aria-disabled="true" style="opacity:.5;cursor:not-allowed"></div><span>${label}<small class="muted cap-note" style="display:block">${esc(capReason(keys))}</small></span></div>`;
+}
+function platformCard() {
+  if(!CLPlatform.linux(st))return "";
+  const c=st.platformCapabilities,labels=CLPlatform.labels(st,lang),t=capCopy();
+  return `<div class="notice" style="margin-bottom:12px">${c.integrity===false?`<p class="err">${lang==="ru"?"Проверка целостности недоступна. Изменения могут быть отклонены; режим только чтения.":"Integrity verification unavailable. Changes may be rejected; read-only mode."}</p>`:""}<b>${t.unavailableSetup} · Linux${c.session&&c.session!=="unknown"?" · "+esc(c.session):""}</b><div class="muted" style="margin-top:5px">${labels.available.length?esc(t.available)+": "+esc(labels.available.join(", ")):""}</div><div class="muted" style="margin-top:5px">${labels.unavailable.length?esc(t.unavailableTitle)+": "+esc(labels.unavailable.join(", ")):""}</div>${!capOK("desktopOverlay")?`<p class="muted" style="margin:6px 0 0">${esc(t.fallback)}</p>`:""}</div>`;
+}
+
 async function refresh() {
   st = await call("getState");
   render();
@@ -271,8 +286,9 @@ function setupCard() {
   const step = (ok, text, extra) => `<div class="opt" style="gap:10px"><span style="font-size:18px">${ok ? "✅" : "⬜"}</span><span>${text}${extra ? ` — <span class="muted">${extra}</span>` : ""}</span></div>`;
   return `<div class="card">
     <h2>${T("setup")}</h2>
+    ${platformCard()}
     <div style="display:grid;gap:8px">
-      ${step(cmd === "ok", T("stepCmds"), cmd === "ok" ? T("cmdsOk") : cmd === "restart" ? T("cmdsRestart") : `<button class="btn primary" onclick="createCommands()">${T("cmdsCreate")}</button>`)}
+      ${step(cmd === "ok", T("stepCmds"), cmd === "ok" ? T("cmdsOk") : cmd === "restart" ? T("cmdsRestart") : `<button class="btn primary"${capDisabled("engine")} onclick="createCommands()">${T("cmdsCreate")}</button>`)}
       ${step(st.ownPack && found > 3, T("stepPack"), st.ownPack ? T("packOk")(found) : T("packNo"))}
       ${step(!!S.character, T("stepChar"), T("chars")[S.character])}
       ${step(!!S.name, T("stepName"), S.name ? esc(S.name) : "")}
@@ -305,7 +321,7 @@ function rulesCard() {
     <div class="opts">
       <div class="opt"><div class="switch ${Q.on ? "on" : ""}" onclick="setSoul({quiet: {on: ${!Q.on}}})"></div>${T("quiet")}
         ${Q.on ? `${T("quietFrom")} ${hour("from")} ${T("quietTo")} ${hour("to")}` : ""}</div>
-      ${sw("calls", T("calls"))}${sw("games", T("games"))}${sw("questions", T("questions"))}${sw("play", T("play"))}
+      ${capOK("mic")?sw("calls", T("calls")):capSwitch("mic",S.calls,T("calls"),"")}${capOK("foreground")?sw("games", T("games")):capSwitch("foreground",S.games,T("games"),"")}${sw("questions", T("questions"))}${sw("play", T("play"))}
     </div>
   </div>`;
 }
@@ -329,16 +345,16 @@ async function setAppearance(patch) {
 function playCard() {
   const { game, gameResult: r, gameProgress: progress } = st.soul?.now || {};
   const working=!!st.soul?.now?.director?.work?.active;
-  const status = gameStatus(game, r, progress, working);
+  const status = gameStatus(game, r, progress, working), desktop=capOK("desktopOverlay");
   const t=TableGames.copy[lang]||TableGames.copy.en;
   return `<div class="card">
     <h2>${T("playTitle")}</h2>
-    <div class="muted" style="margin-bottom:10px">${T("playHint")}</div>
-    <div class="row"><button class="btn" id="hide-start" onclick="playGame('hide')"${game || catchBusy || working ? " disabled" : ""}>${T("playHide")}</button><button class="btn" id="catch-start" onclick="playGame('catch')"${game || catchBusy || working ? " disabled" : ""}>${T("playCatch")}</button><button class="btn" id="catch-cancel" onclick="cancelPointerGame()"${game && !catchBusy ? "" : " hidden"}>${T("pointerCancel")}</button></div>
+    <div class="muted" style="margin-bottom:10px">${desktop?T("playHint"):esc(capCopy().fallback)}</div>
+    <div class="row"><button class="btn" id="hide-start" onclick="playGame('hide')"${game || catchBusy || working ? " disabled" : ""}>${desktop?T("playHide"):capCopy().hide}</button><button class="btn" id="catch-start" onclick="playGame('catch')"${game || catchBusy || working ? " disabled" : ""}>${desktop?T("playCatch"):capCopy().catch}</button><button class="btn" id="catch-cancel" onclick="cancelPointerGame()"${game && !catchBusy ? "" : " hidden"}>${T("pointerCancel")}</button></div>
     <div class="row" style="margin-top:10px">
       <button class="btn" id="pattern-start" onclick="openTableGame('pattern')" ${game||catchBusy||working?"disabled":""}>✦ ${t.pattern}</button>
       <button class="btn" id="pairs-start" onclick="openTableGame('pairs')" ${game||catchBusy||working?"disabled":""}>◆ ${t.pairs}</button>
-      <button class="btn" id="catch-board-start" onclick="openTableGame('catch-board')" ${game||catchBusy||working?"disabled":""}>${lang==="ru"?"♡ Сердечко на поле":"♡ Heart on board"}</button>
+      ${desktop?`<button class="btn" id="catch-board-start" onclick="openTableGame('catch-board')" ${game||catchBusy||working?"disabled":""}>${lang==="ru"?"♡ Сердечко на поле":"♡ Heart on board"}</button>`:""}
     </div>
     <div class="muted" id="catch-status" style="margin-top:8px" role="status">${esc(status)}</div>
   </div>`;
@@ -407,9 +423,10 @@ function albumCard() {
   const A = st.album || {};
   return `<div class="card">
     <h2>${T("albumTitle")} ${A.list?.length ? `<span class="muted">· ${A.list.length}</span>` : ""}</h2>
-    <div class="muted" style="margin-bottom:8px">${T("albumHint")}</div>
-    <div class="row"><div class="opt"><div class="switch ${A.on ? "on" : ""}" onclick="setSoul({album: ${!A.on}})"></div>${T("albumOn")}</div>
-      <button class="btn" onclick="call('openAlbum')">${T("albumOpen")}</button></div>
+    <div class="muted" style="margin-bottom:8px">${CLPlatform.linux(st)?(lang==="ru"?"В особые моменты сохраняет снимок окна в локальную папку альбома, если захват доступен.":"Saves a picture of the avatar window into the local album when capture is available."):T("albumHint")}</div>
+    ${!capOK("screenshots")?`<p class="muted">${esc(capCopy().captureOff)}</p>`:""}
+    <div class="row">${capOK("screenshots")?`<div class="opt"><div class="switch ${A.on ? "on" : ""}" onclick="setSoul({album: ${!A.on}})"></div>${T("albumOn")}</div>`:capSwitch("screenshots",A.on,T("albumOn"),"")}
+      <button class="btn"${capDisabled("desktopOpen")} onclick="call('openAlbum')">${T("albumOpen")}</button></div>
   </div>`;
 }
 
@@ -420,9 +437,9 @@ function starterCard() {
     <span class="muted">· ${i.has ? esc(T("starterHas")(i.has)) : S.on ? T("starterAdded") : T("starterAdd")}</span></span>`).join("");
   return `<div class="card">
     <h2>${T("starterTitle")}</h2>
-    <div class="muted" style="margin-bottom:10px">${T("starterHint")}</div>
+    <div class="muted" style="margin-bottom:10px">${T("starterHint")}</div>${capNote("packWrite")}
     <div class="row" style="margin-bottom:10px">${items}</div>
-    <div class="row"><button class="btn ${S.on ? "" : "primary"}" ${starterBusy ? "disabled" : ""} onclick="setStarter(${!S.on})">${starterBusy ? T("starterBusy") : S.on ? T("starterOff") : T("starterOn")}</button></div>
+    <div class="row"><button class="btn ${S.on ? "" : "primary"}" ${starterBusy ? "disabled" : ""}${capDisabled("packWrite")} onclick="setStarter(${!S.on})">${starterBusy ? T("starterBusy") : S.on ? T("starterOff") : T("starterOn")}</button></div>
     <div class="muted" style="margin:12px 0 6px">${T("starterMore")}</div>
     ${(S.links || []).map((l) => `<div style="margin-bottom:6px"><a href="#" onclick="openLink(${JSON.stringify(l.url).replace(/"/g, "&quot;")}); return false">${esc(l.name)}</a> <span class="muted">— ${esc(l.text)}</span></div>`).join("")}
   </div>`;
@@ -441,7 +458,7 @@ function backupCard() {
         <button class="btn" onclick="confirmFile = ''; render()">✕</button></span>`
       : `<button class="btn" onclick="confirmFile = ${JSON.stringify(b.file).replace(/"/g, "&quot;")}; render()">${T("backupRestore")}</button>`}</div>`).join("")
       : `<div class="muted">${T("backupNone")}</div>`}
-    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" onclick="openBackups()">${T("backupOpen")}</button><button class="btn primary" onclick="backupHer()">${T("backupNow")}</button></div>
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn"${capDisabled("desktopOpen")} onclick="openBackups()">${T("backupOpen")}</button><button class="btn primary" onclick="backupHer()">${T("backupNow")}</button></div>
   </div>`;
 }
 
@@ -625,11 +642,11 @@ function moreCard() {
       <select class="text" style="width:auto" onchange="setSoul({lang: this.value})">${langs.map((l) => `<option value="${l}" ${S.lang === l ? "selected" : ""}>${names[l] || l}</option>`).join("")}</select>
       <button class="btn" onclick="tryIt('pat')">${T("tryIt")}</button></div>
     <div class="opts" style="gap:10px">
-      ${sw("weather", T("weather"))}${sw("apps", T("apps"))}${sw("voiceMood", T("voiceMood"))}${sw("care", T("care"))}
+      ${sw("weather", T("weather"))}${capOK("foreground")?sw("apps", T("apps")):capSwitch("foreground",S.apps,T("apps"),"")}${sw("voiceMood", T("voiceMood"))}${sw("care", T("care"))}
       ${sw("chatTone", T("chatTone"))}
       ${sw("sky", T("sky"))}
     </div>
-    ${st.packPending ? `<div class="row" style="margin-top:10px"><span class="muted">${T("packPending")}</span><button class="btn apply dirty" onclick="applyPack()">${T("applyPack")}</button></div>` : ""}
+    ${st.packPending ? `<div class="row" style="margin-top:10px"><span class="muted">${T("packPending")}</span><button class="btn apply dirty" ${capDisabled("packWrite")} onclick="applyPack()">${T("applyPack")}</button></div>` : ""}
   </div>`;
 }
 
@@ -708,6 +725,7 @@ async function refreshAnimationDiagnostic() {
   if (seq === diagSeq) { diagRefreshing=false; render(); }
 }
 async function tryDiagnosticState(index, raw = false, stop = false) {
+  if(!capOK("engine"))return toast(capReason("engine"));
   if (diagBusy || diagRefreshing || !diag) return;
   const row = (raw ? diag.states : diag.rows)[index];
   if (!stop && !row?.testable) return;
@@ -741,8 +759,8 @@ function pastimesCard() {
   const t=diagnosticText(),d=diag,b=bindingCopy(),busy=diagBusy||diagRefreshing;
   const label=row=>esc(t.labels[row.id]||T("names")[row.id]||row.id);
   const preview=(row,i,raw=false)=>{
-    const disabled=!row.testable||!d.command?.listening||busy||d.director?.work?.active;
-    const reason=busy?b.pending:d.director?.work?.active?t.work:!row.testable?(row.note==="addon-only"?b.errors["addon-only"]:row.note==="system"?t.system:b.noPreview):!d.command?.listening?t.commands:t.hint;
+    const disabled=!capOK("engine")||!row.testable||!d.command?.listening||busy||d.director?.work?.active;
+    const reason=!capOK("engine")?capReason("engine"):busy?b.pending:d.director?.work?.active?t.work:!row.testable?(row.note==="addon-only"?b.errors["addon-only"]:row.note==="system"?t.system:b.noPreview):!d.command?.listening?t.commands:t.hint;
     return `<button class="btn anim-preview" data-state="${esc(row.state||"")}" onclick="tryDiagnosticState(${i}, ${raw})" title="${esc(reason)}" ${disabled?"disabled":""}>${t.try.replace("▶","▶︎")}</button>`;
   };
   const status=row=>{
@@ -769,12 +787,13 @@ function pastimesCard() {
   return `<div class="card anim-panel"><div class="anim-heading"><h2>${t.title}</h2><button class="btn" onclick="refreshAnimationDiagnostic()" ${busy?"disabled":""}>${t.refresh}</button></div>
   ${!d?`<p class="muted">${diagFailed?t.failed:t.loading}</p>`:`
   ${directorCard(d)}
+  ${capNote("engine")}
   <div class="anim-overview"><span>${t.character}: <strong>${esc(d.character||"—")}</strong></span><span>${t.known}: <strong>${d.count}</strong></span>
   <span class="anim-packs">${t.packs}: ${d.packs.map(p=>esc(p.id||"—")+" ("+(p.status==="read"?p.count:t.unreadable)+")").join(" · ")}</span></div>
   ${!d.complete?`<p class="notice anim-notice">${t.partial}</p>`:""}
   ${bindingOptions("pastime-state-options",d.states)}
   <p class="muted anim-command">${d.command?.listening?"✓ "+t.ready:t.commands+` <button class="btn" onclick="openWindow('setup')">${t.setup}</button>`}</p>
-  ${d.preview?`<button class="btn" onclick="tryDiagnosticState(0, false, true)" ${busy||!d.command?.listening||d.director?.work?.active?"disabled":""}>${t.stop}</button>`:""}
+  ${d.preview?`<button class="btn" ${capDisabled("engine")} onclick="tryDiagnosticState(0, false, true)" ${busy||!d.command?.listening||d.director?.work?.active?"disabled":""}>${t.stop}</button>`:""}
   <div class="anim-section-heading"><h3>${t.pastimes}</h3>${diagRefreshing?`<small class="muted" role="status">${b.pending}</small>`:diagFailed?`<small class="muted" role="status">${b.retry}</small>`:""}</div>
   <div class="anim-guide"><p>${b.hint}</p><details ${animHelpOpen?"open":""} ontoggle="if(this.isConnected)animHelpOpen=this.open"><summary>${b.help}</summary><p>${b.detail}</p><p>${t.hint}</p></details></div>
   <div class="anim-list">${d.rows.map((r,i)=>r.group==="pastime"?pastime(r,i):"").join("")}</div>
@@ -806,6 +825,7 @@ async function forget(text) {
   await refresh();
 }
 async function setStarter(on) {
+  if(!capOK("packWrite"))return toast(capReason("packWrite"));
   starterBusy = true;
   render();
   try {
@@ -823,9 +843,11 @@ async function backupHer() {
   await refresh();
 }
 async function openLink(url) {
+  if(!capOK("desktopOpen"))return toast(capReason("desktopOpen"));
   await call("openUrl", { url });
 }
 async function openBackups() {
+  if(!capOK("desktopOpen"))return toast(capReason("desktopOpen"));
   await call("openBackups");
 }
 async function restoreFrom(file) {
@@ -861,6 +883,7 @@ async function saveCard() {
   render();
 }
 async function showCard() {
+  if(!capOK("desktopOpen"))return toast(capReason("desktopOpen"));
   await call("showCard", { file: cardFile });
 }
 async function quiet(minutes) {
@@ -868,6 +891,7 @@ async function quiet(minutes) {
   await refresh();
 }
 async function applyPack() {
+  if(!capOK("packWrite"))return toast(capReason("packWrite"));
   await call("applyPack");
   await refresh();
 }
@@ -880,7 +904,8 @@ async function exportSettings() {
   const json = await call("exportSettings");
   shareValue = json;
   document.getElementById("shareText").value = json;
-  try { await navigator.clipboard.writeText(json); toast(T("copied")); } catch {}
+  if(!capOK("clipboard")){toast(capCopy().copyManual);return;}
+  try { await navigator.clipboard.writeText(json); toast(T("copied")); } catch {if(CLPlatform.linux(st))toast(capCopy().copyManual);}
 }
 async function importSettings() {
   try {
@@ -893,6 +918,7 @@ async function importSettings() {
 }
 
 async function setSoul(patch) {
+  if(CLPlatform.linux(st)&&st.platformCapabilities.integrity===false)return toast(lang==="ru"?"Режим только чтения: проверка целостности недоступна.":"Read-only: integrity verification unavailable.");
   await call("setSoul", { patch });
   await refresh();
 }
@@ -909,14 +935,15 @@ function openHideGame() {
   if (dialog.open) return;
   dialog.setAttribute("aria-label", lang === "ru" ? "Прятки" : "Hide and Seek");
   const unmount = HideGame.mount(dialog, { language: lang, close: () => dialog.close() });
-  dialog.addEventListener("close", unmount, { once: true });
+  dialog.addEventListener("close", ()=>{unmount();void refresh().catch(()=>{});}, { once: true });
   dialog.showModal();
 }
 function inviteCard(){
   const inv=st.soul?.now?st.soul.now.gameInvitation:st.gameInvitation;
   if(!inv||inv.until<=Date.now()||!["pattern","pairs","catch","hide"].includes(inv.kind))return "";
   const t=TableGames.copy[lang]||TableGames.copy.en;
-  return `<div class="tg-offer"><div><b>${t.offer}</b> ${esc(t[inv.kind])}</div><div class="tg-actions"><button class="btn primary" onclick="acceptGameInvite('${inv.kind}')">${t.start}</button><button class="btn" onclick="declineGameInvite('${inv.kind}',${Number(inv.until)})">${t.later}</button></div></div>`;
+  const k=CLPlatform.gameKind(st,inv.kind),label=k==="hide-board"?capCopy().hide:k==="catch-board"?capCopy().catch:t[inv.kind];
+  return `<div class="tg-offer"><div><b>${t.offer}</b> ${esc(label)}</div><div class="tg-actions"><button class="btn primary" onclick="acceptGameInvite('${inv.kind}')">${t.start}</button><button class="btn" onclick="declineGameInvite('${inv.kind}',${Number(inv.until)})">${t.later}</button></div></div>`;
 }
 function acceptGameInvite(kind){openWindow("play");return ["pattern","pairs"].includes(kind)?openTableGame(kind):playGame(kind);}
 async function declineGameInvite(kind,until){try{await call("declineGame",{kind,until});await refresh();}catch{toast(T("notNow"));}}
@@ -930,7 +957,8 @@ function openTableGame(kind){
   d.showModal();
 }
 async function playGame(kind) {
-  if (catchBusy) return;
+  if (catchBusy || st.soul?.now?.game || st.soul?.now?.director?.work?.active) return;
+  const fallback=CLPlatform.gameKind(st,kind);if(fallback==="hide-board")return openHideGame();if(fallback==="catch-board")return openTableGame("catch-board");
   catchBusy = true;
   document.getElementById("catch-start")?.setAttribute("disabled", "");
   document.getElementById("hide-start")?.setAttribute("disabled", "");
@@ -967,12 +995,13 @@ function gameStatus(game, r, progress, working=false) {
   if(progress?.preparing)return lang==="ru"?"Открывается игровое окно…":"Opening game overlay…";
   if(["pattern","pairs","catch-board"].includes(game))return t[game];
   if(["pattern","pairs","catch-board"].includes(r?.kind))return (t[r.outcome]||"")+(r.coins?T("mCoins")(r.coins):"");
+  if(!capOK("desktopOverlay")&&r?.note==="desktop")return capCopy().fallback;
   if(r?.kind==="catch"&&r.note==="desktop")return t.desktopFail;
   if (game === "hide") return T("hideActive") + ` ${progress?.found ?? 0}/${progress?.needed ?? 3}` + (progress?.hidden === false ? " · " + T("hideVisible") : "");
   if (game) return T("pointerActive");
   if (r?.outcome === "win") return T(r.kind === "hide" ? "hideWin" : "pointerWin") + (r.coins ? T("mCoins")(r.coins) : "");
   if (r?.outcome === "miss") return T(r.kind === "hide" ? "hideMiss" : "pointerMiss") + (r.kind === "hide" && r.needed ? ` ${r.found}/${r.needed}` : "");
-  if (r?.outcome === "cancelled") return T(r.note === "desktop" ? "desktopError" : "pointerCancelled");
+  if (r?.outcome === "cancelled") return r.note==="desktop"&&CLPlatform.linux(st)?capCopy().fallback:T(r.note === "desktop" ? "desktopError" : "pointerCancelled");
   return "";
 }
 let pollingCatch = false;
@@ -986,6 +1015,7 @@ setInterval(async () => {
   finally { pollingCatch = false; }
 }, 500);
 async function createCommands() {
+  if(!capOK("engine"))return toast(capReason("engine"));
   try {
     const r = await call("createCommands");
     banner = { cls: "ok", text: T("cmdsCreated")(r.added) };

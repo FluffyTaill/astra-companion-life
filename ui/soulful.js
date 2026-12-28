@@ -41,20 +41,21 @@ const Z = () => st.soulful || {};
 const sw = (on, label, click) => `<div class="opt sw"><div class="switch ${on ? "on" : ""}" role="switch" aria-checked="${!!on}" aria-label="${esc(label)}" tabindex="0" onkeydown="(event.key === ' ' || event.key === 'Enter') && (event.preventDefault(), this.click())" onclick="${click}"></div><span>${label}</span></div>`;
 
 // ── what is on: everything in one window ──
+const featureCapability = {apps:"foreground",games:"foreground",eyes:["screenshots","foreground"],album:"screenshots",media:"media",typing:"idle",focus:"idle",sleep:"idle",favSong:"media"};
 const BIG = ["on", "talk", "games", "play", "questions", "weather", "apps", "care", "voiceMood", "sky", "chatTone", "lifeMemory", "eyes", "album"];
 function featuresCard() {
   const F = Z().features || {}, V = Z().feats || {}, S = st.soul || {};
   return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="muted">${T("featHint")}</span><span class="row"><button class="btn" onclick="allFeats(true)">${T("featAll")}</button><button class="btn" onclick="allFeats(false)">${T("featNone")}</button></span></div>
-    <h2 style="margin-top:14px">${T("fgroups").big}</h2><div class="feats">${BIG.map((k) => sw(S[k], T("f")[k], `setSoul({${k}: ${!S[k]}})`)).join("")}</div>
-    ${Object.entries(F).map(([g, ids]) => `<h2 style="margin-top:18px">${T("fgroups")[g]}</h2><div class="feats">${ids.map((k) => sw(V[k], T("f")[k], `setFeat('${k}', ${!V[k]})`)).join("")}</div>`).join("")}</div>`;
+    <h2 style="margin-top:14px">${T("fgroups").big}</h2><div class="feats">${BIG.map((k) => capSwitch(featureCapability[k],S[k], T("f")[k], `setSoul({${k}: ${!S[k]}})`)).join("")}</div>
+    ${Object.entries(F).map(([g, ids]) => `<h2 style="margin-top:18px">${T("fgroups")[g]}</h2><div class="feats">${ids.map((k) => capSwitch(featureCapability[k],V[k], T("f")[k], `setFeat('${k}', ${!V[k]})`)).join("")}</div>`).join("")}</div>`;
 }
 // the switches that belong to one window, at its foot
 function featFoot(ids) {
   const V = Z().feats || {};
-  return ids?.length ? `<div class="feat-foot"><div class="muted">${T("featHere")}</div><div class="feats">${ids.map((k) => sw(V[k], T("f")[k], `setFeat('${k}', ${!V[k]})`)).join("")}</div></div>` : "";
+  return ids?.length ? `<div class="feat-foot"><div class="muted">${T("featHere")}</div><div class="feats">${ids.map((k) => capSwitch(featureCapability[k],V[k], T("f")[k], `setFeat('${k}', ${!V[k]})`)).join("")}</div></div>` : "";
 }
-const setFeat = (id, on) => setSoul({ feats: { [id]: on } });
-const allFeats = (on) => setSoul({ feats: Object.fromEntries(Object.values(Z().features || {}).flat().map((k) => [k, on])) });
+const setFeat = (id, on) => capOK(featureCapability[id])?setSoul({ feats: { [id]: on } }):toast(capReason(featureCapability[id]));
+const allFeats = (on) => setSoul({ feats: Object.fromEntries(Object.values(Z().features || {}).flat().filter(k=>capOK(featureCapability[k])).map((k) => [k, on])) });
 
 // ── things and scenes ──
 function itemsCard() {
@@ -99,7 +100,7 @@ let cardDay = "";
 function herDiaryCard() {
   const D = Z().diary || [];
   return `<div class="card"><h2>${T("herDiary")}</h2>${D.length ? D.slice(0, 14).map((d) => `<div class="jc-line"><div class="row" style="justify-content:space-between"><span class="muted">${esc(d.day)} ${d.icon}</span><button class="btn" onclick="cardDay = cardDay === '${d.day}' ? '' : '${d.day}'; render()">${T("card")}</button></div>
-    <p class="jc-text" style="margin:4px 0 8px">${esc(d.text)}</p>${cardDay === d.day ? `<img id="cardPic" alt="${esc(d.text)}" src="${drawCard(d)}" style="width:min(320px,100%);border-radius:14px;display:block;margin-bottom:8px"><div class="row"><button class="btn primary" onclick="saveDayCard()">${T("cardSave")}</button><button class="btn" onclick="call('openCards')">${T("cardOpen")}</button></div>` : ""}</div>`).join("") : `<div class="muted">${T("herNone")}</div>`}</div>
+    <p class="jc-text" style="margin:4px 0 8px">${esc(d.text)}</p>${cardDay === d.day ? `<img id="cardPic" alt="${esc(d.text)}" src="${drawCard(d)}" style="width:min(320px,100%);border-radius:14px;display:block;margin-bottom:8px"><div class="row"><button class="btn primary" onclick="saveDayCard()">${T("cardSave")}</button><button class="btn"${capDisabled("desktopOpen")} onclick="call('openCards')">${T("cardOpen")}</button></div>` : ""}</div>`).join("") : `<div class="muted">${T("herNone")}</div>`}</div>
     <h2 style="font-size:15px">${T("numbers")}</h2>`;
 }
 const CARD_SKY = { "🌞": ["#ff9a5a", "#ffd479"], "☁️": ["#5b7fb9", "#c4d7f2"], "😼": ["#8a3ffc", "#ff7ab6"], "🌷": ["#d8628f", "#ffd1dc"], "🌧️": ["#37475a", "#7f93a8"], "🌙": ["#1b1f4b", "#5d5aa8"], "🔥": ["#b3261e", "#ff9d4d"], "": ["#3b3a78", "#8b7cff"] };

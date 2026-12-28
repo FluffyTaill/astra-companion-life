@@ -180,7 +180,8 @@ function render() {
   ${lifeBanner()}
   ${banner ? `<div class="${banner.cls}">${esc(banner.text)}</div>` : ""}
   ${st.voiceOff ? `<div class="err">🔇 ${T("voiceOff")}</div>` : ""}
-  ${!S.setup || cmdState() !== "ok" ? `<div class="notice row" style="justify-content:space-between"><span>${T("stepsLeft")}</span><button class="btn primary" onclick="openWindow('setup')">${T("stepsGo")}</button></div>` : ""}
+  ${CLPlatform.linux(st)&&!capOK("engine")? `<div class="notice row"><span>${esc(capReason("engine"))}</span><button class="btn" onclick="openWindow('setup')">${capCopy().unavailableSetup}</button></div>`:""}
+  ${!S.setup || cmdState() !== "ok" && capOK("engine") ? `<div class="notice row" style="justify-content:space-between"><span>${T("stepsLeft")}</span><button class="btn primary" onclick="openWindow('setup')">${T("stepsGo")}</button></div>` : ""}
   ${st.tampered ? `<div class="err">${esc(T("tampered")(String(st.tampered.at).slice(0, 10), T("tamperWhy")[st.tampered.why] || st.tampered.why))}</div>` : ""}
   ${restoreBanner()}
   ${tiles()}
@@ -251,6 +252,7 @@ async function talkNow() {
 let looking = false;
 function eyesCard() {
   const S = st.soul || {}, E = st.eyes || {};
+  if(!capOK(["screenshots","foreground"]))return `<div class="card"><div class="muted">${esc(capCopy().captureOff)}</div>${capNote(["screenshots","foreground"])}${capSwitch(["screenshots","foreground"],S.eyes,T("eyesOn"),"")}</div>`;
   return `<div class="card"><div style="margin-bottom:12px">${T("eyesHint")}</div>
     <div class="opt"><div class="switch ${S.eyes ? "on" : ""}" onclick="setSoul({eyes: ${!S.eyes}})"></div>${T("eyesOn")}</div>
     <div class="muted" style="margin:10px 0">🔒 ${T("eyesPrivate")}</div>
@@ -258,6 +260,7 @@ function eyesCard() {
     ${E.seen?.text ? `<div class="jc-line" style="margin-top:12px"><span class="muted">${T("eyesSaw")}:</span> ${esc(E.seen.text)}</div>` : ""}${E.error ? `<div class="muted" style="margin-top:8px">${esc(E.error)}</div>` : ""}</div>${eyesChoice()}`;
 }
 async function lookNow() {
+  if(!capOK(["screenshots","foreground"]))return toast(capReason(["screenshots","foreground"]));
   looking = true;
   render();
   let r = {};
@@ -278,7 +281,7 @@ function watchCard() {
   return `<div class="card"><div style="margin-bottom:12px">${T("watchHint")}</div>
     ${w ? `<div class="ok">${esc(T("watchNow")(w.title, w.left))}</div><button class="btn primary" onclick="watch(false)">${T("watchStop")}</button>`
       : `<div class="row"><input class="text" style="flex:1;min-width:220px" value="${esc(watchTitle)}" placeholder="${esc(T("watchPh"))}" oninput="watchTitle = this.value"><button class="btn primary" onclick="watch(true)">${T("watchGo")}</button></div>`}
-    ${st.soul?.eyes && !st.eyes?.why ? "" : `<div class="muted" style="margin-top:12px">${T("watchBlind")} <a href="#" onclick="openWindow('eyes'); return false">${T("tiles").eyes}</a></div>`}</div>`;
+    ${!capOK(["screenshots","foreground"])?`<p class="muted">${esc(capCopy().watching)}</p>`:st.soul?.eyes && !st.eyes?.why ? "" : `<div class="muted" style="margin-top:12px">${T("watchBlind")} <a href="#" onclick="openWindow('eyes'); return false">${T("tiles").eyes}</a></div>`}</div>`;
 }
 async function watch(on) {
   await call("watch", { on, title: watchTitle });
@@ -289,12 +292,14 @@ async function watch(on) {
 // ── cheering in games ──
 function fanCard() {
   const S = st.soul || {}, G = st.fan?.games || [];
+  if(CLPlatform.linux(st))return `<div class="card"><p class="muted">${lang==="ru"?"Интеграция Steam/GSI ещё не проверена на Linux. Настройка сохранена, но недоступна в этой версии.":"Steam/GSI integration is not yet verified on Linux. The saved setting is preserved but unavailable in this version."}</p><div class="opt"><div class="switch ${S.fan?"on":""}" role="switch" aria-checked="${!!S.fan}" aria-disabled="true" style="opacity:.5;cursor:not-allowed"></div>${T("fanOn")}</div></div>`;
   return `<div class="card"><div style="margin-bottom:12px">${T("fanHint")}</div>
     <div class="opt"><div class="switch ${S.fan ? "on" : ""}" onclick="setFan(${!S.fan})"></div>${T("fanOn")}</div>
     ${S.fan ? `<div style="margin-top:12px">${G.map((g) => `<div class="jc-line">${esc(g.name)} <span class="muted">· ${T("fanFound")[g.on ? "on" : g.found ? "off" : "no"]}</span></div>`).join("")}</div>
-      <div class="muted" style="margin-top:10px">${T("fanRestart")}</div>${G.some((g) => g.id === "dota2" && g.found) ? `<div class="muted" style="margin-top:6px">${T("fanDota")} <code>-gamestateintegration</code></div>` : ""}<div class="muted" style="margin-top:6px">${T("fanMic")}</div>` : ""}</div>`;
+      <div class="muted" style="margin-top:10px">${T("fanRestart")}</div>${G.some((g) => g.id === "dota2" && g.found) ? `<div class="muted" style="margin-top:6px">${T("fanDota")} <code>-gamestateintegration</code></div>` : ""}<div class="muted" style="margin-top:6px">${capOK("mic")?T("fanMic"):esc(capReason("mic"))}</div>` : ""}</div>`;
 }
 async function setFan(on) {
+  if(CLPlatform.linux(st))return toast(lang==="ru"?"Интеграция Steam/GSI пока недоступна.":"Steam/GSI integration unavailable.");
   await call("setFan", { on });
   await refresh();
 }

@@ -222,7 +222,8 @@ function wordsCard() {
 }
 function ruleForm() {
   const d = draft, set = (k, v = "this.value") => `draft.${k} = ${v}`;
-  const sel = (k, opts, any) => `<select class="text" style="width:auto" onchange="${set(k)}">${any ? `<option value="">${T("wAny")}</option>` : ""}${Object.entries(opts).map(([v, n]) => `<option value="${v}" ${String(d[k]) === v ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+  const eventCap={music:"media",app:"foreground",gameStart:"foreground",gameEnd:"foreground",work90:"idle",back:"idle",batteryLow:"battery"};
+  const sel = (k, opts, any) => `<select class="text" style="width:auto" onchange="${set(k)}">${any ? `<option value="">${T("wAny")}</option>` : ""}${Object.entries(opts).map(([v, n]) => `<option value="${v}" ${String(d[k]) === v ? "selected" : ""}>${esc(n)}${k==="event"&&!capOK(eventCap[v])?" · "+esc(capCopy().unavailable):""}</option>`).join("")}</select>`;
   const num = (k, lo, hi, w = 64) => `<input class="text" style="width:${w}px" type="number" min="${lo}" max="${hi}" value="${d[k]}" oninput="${set(k)}">`;
   const levels = Object.fromEntries((st.level?.levels || []).map((n, i) => [i, n]));
   return `<div class="jc-form">
@@ -230,6 +231,7 @@ function ruleForm() {
     <div class="row" style="margin:6px 0 12px"><span class="muted">${T("wVars")}:</span>${Object.entries(T("wVarNames")).map(([k, n]) => `<span class="chip" onclick="addVar('${k}')">${esc(n)}</span>`).join("")}</div>
     <div class="opts"><div class="opt">${T("wWhen")} ${sel("event", T("wEvents")).replace('onchange="draft.event = this.value"', 'onchange="setEvent(this.value)"')}</div>
       <div class="opt">${T("wApp")} <input class="text" style="width:150px" value="${esc(d.app)}" placeholder="${esc(T("wAppPh"))}" oninput="${set("app")}"></div></div>
+    ${capNote(eventCap[d.event])}
     ${reactionBindingForm(d)}
     <details ${d.open ? "open" : ""} ontoggle="draft && (draft.open = this.open)" style="margin-top:12px"><summary class="muted">${T("wMore")}</summary><div class="opts" style="margin-top:10px">
       <div class="opt">${T("wHours")} ${num("from", 0, 23)} – ${num("to", 0, 24)}</div>

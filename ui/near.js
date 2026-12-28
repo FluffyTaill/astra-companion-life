@@ -55,29 +55,33 @@ const N = () => st.near || {};
 const val = (id) => document.getElementById(id)?.value ?? "";
 
 // ── her deeds on the PC, and errands ──
+const deedCapability = {musicCall:["media","mic"],musicNight:["media","volume","mic"],screenOff:["screenOff","idle"],notes:["idle"],noteDesk:["idle"],wallpaper:["wallpaper"],morning:["desktopOpen","idle"]};
+const errandCapability = {pause:"media",next:"media",prev:"media",quieter:"volume",louder:"volume",mute:"volume",screenOff:"screenOff",open:"desktopOpen",wall:"wallpaper",wallBack:"wallpaper",shutdown:"shutdown",shutdownNo:"shutdown"};
 function deedsCard() {
   const D = N().deeds || { on: {}, list: [], notes: [] }, shut = D.shutdownAt;
   return `<div class="card"><div class="muted" style="margin-bottom:10px">${T("deedsHint")}</div>
-    <div class="feats">${Object.keys(T("d")).map((k) => sw(D.on[k], T("d")[k], `setDeeds({${k}: ${!D.on[k]}})`)).join("")}</div>
-    ${D.on.screenOff ? `<div class="row" style="margin-top:10px"><span class="muted">${T("offMin")}</span><input class="text" id="offMin" type="number" min="5" max="120" value="${D.offMin}" style="width:90px" onchange="setDeeds({offMin: Number(this.value)})"></div>` : ""}
-    <h2 style="margin-top:16px">${T("listTitle")}</h2><div class="muted" style="margin-bottom:8px">${T("listHint")}</div>
+    <div class="feats">${Object.keys(T("d")).map((k) => capSwitch(deedCapability[k],D.on[k], T("d")[k], `setDeeds({${k}: ${!D.on[k]}})`)).join("")}</div>
+    ${D.on.screenOff && capOK(["screenOff","idle"]) ? `<div class="row" style="margin-top:10px"><span class="muted">${T("offMin")}</span><input class="text" id="offMin" type="number" min="5" max="120" value="${D.offMin}" style="width:90px" onchange="setDeeds({offMin: Number(this.value)})"></div>` : ""}
+    <h2 style="margin-top:16px">${T("listTitle")}</h2><div class="muted" style="margin-bottom:8px">${CLPlatform.linux(st)?capCopy().pathHint:T("listHint")}</div>
     <textarea class="text" id="deedList" rows="4" style="width:100%" spellcheck="false">${esc((D.list || []).join("\n"))}</textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" onclick="setDeeds({list: val('deedList')})">${T("listSave")}</button>${(D.list || []).map((t, i) => `<button class="btn" title="${esc(t)}" onclick="errand('open', ${i})">${T("openIt")}: ${esc(t.replace(/^https?:\/\//, "").split(/[\\/]/).filter(Boolean).pop() || t).slice(0, 24)}</button>`).join("")}</div>
+    <div class="row" style="margin-top:8px"><button class="btn" onclick="setDeeds({list: val('deedList')})">${T("listSave")}</button>${(D.list || []).map((t, i) => `<button class="btn" title="${esc(t)}"${capDisabled("desktopOpen")} onclick="errand('open', ${i})">${T("openIt")}: ${esc(t.replace(/^https?:\/\//, "").split(/[\\/]/).filter(Boolean).pop() || t).slice(0, 24)}</button>`).join("")}</div>
     <h2 style="margin-top:16px">${T("wallTitle")}</h2><div class="muted" style="margin-bottom:8px">${T("wallHint")(D.wallPics || 0)}</div>
-    <div class="row"><button class="btn" onclick="call('openDir', {which: 'walls'})">${T("wallDir")}</button><button class="btn" onclick="errand('wall')">${T("wallNow")}</button>${D.wallBefore ? `<button class="btn" onclick="errand('wallBack')">${T("wallBack")}</button>` : ""}</div>
+    <div class="row"><button class="btn"${capDisabled("desktopOpen")} onclick="call('openDir', {which: 'walls'})">${T("wallDir")}</button><button class="btn"${capDisabled("wallpaper")} onclick="errand('wall')">${T("wallNow")}</button>${D.wallBefore ? `<button class="btn"${capDisabled("wallpaper")} onclick="errand('wallBack')">${T("wallBack")}</button>` : ""}</div>
     ${(D.notes || []).length ? `<h2 style="margin-top:16px">${T("notesTitle")}</h2>${D.notes.map((n) => `<div class="jc-line"><span class="muted">${new Date(n.at).toLocaleString(lang)}</span><p class="jc-text" style="margin:4px 0">${esc(n.text)}</p></div>`).join("")}` : ""}
     <div class="muted" style="margin-top:12px">📷 ${T("albumTip")}</div></div>
   <div class="card"><h2>${T("deedsAsk")}</h2><div class="muted" style="margin-bottom:10px">${T("deedsAskHint")}</div>
-    <div class="row">${Object.keys(T("e")).map((k) => `<button class="btn" onclick="errand('${k}')">${T("e")[k]}</button>`).join("")}</div>
+    <div class="row">${Object.keys(T("e")).map((k) => `<button class="btn"${capDisabled(errandCapability[k])} onclick="errand('${k}')">${T("e")[k]}</button>`).join("")}</div>
     <div class="row" style="margin-top:10px"><input class="text" id="timerMin" type="number" min="1" max="600" value="10" style="width:80px" aria-label="${T("timerGo")}"><span class="muted">${T("timerMin")}</span><button class="btn" onclick="errand('timer', Number(val('timerMin')))">${T("timerGo")}</button></div>
-    <div class="row" style="margin-top:10px">${shut ? `<span class="ok">${T("offAt")(new Date(shut).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }))}</span><button class="btn primary" onclick="errand('shutdownNo')">${T("offNo")}</button>`
-      : `<button class="btn danger" onclick="errand('shutdown', Number(val('offInMin')))">${T("offIn")}</button><input class="text" id="offInMin" type="number" min="1" max="600" value="60" style="width:80px" aria-label="${T("offIn")}"><span class="muted">${T("timerMin")}</span>`}</div></div>`;
+    <div class="row" style="margin-top:10px">${shut ? `<span class="ok">${T("offAt")(new Date(shut).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" }))}</span><button class="btn primary"${capDisabled("shutdown")} onclick="errand('shutdownNo')">${T("offNo")}</button>`
+      : `<button class="btn danger"${capDisabled("shutdown")} onclick="errand('shutdown', Number(val('offInMin')))">${T("offIn")}</button><input class="text" id="offInMin"${capDisabled("shutdown")} type="number" min="1" max="600" value="60" style="width:80px" aria-label="${T("offIn")}"><span class="muted">${T("timerMin")}</span>`}</div>${capNote(["media","volume","screenOff","shutdown","wallpaper","desktopOpen"])}</div>`;
 }
 async function setDeeds(patch) {
+  if(Object.keys(patch).some(k=>deedCapability[k]&&!capOK(deedCapability[k])))return toast(capReason(Object.keys(patch).flatMap(k=>deedCapability[k]||[])));
   await call("setDeeds", { patch });
   await refresh();
 }
 async function errand(kind, arg) {
+  if(!capOK(errandCapability[kind]))return toast(capReason(errandCapability[kind]));
   const r = await call("errand", { kind, arg });
   if (r.text) toast(r.text);
   await refresh();
@@ -86,7 +90,7 @@ async function errand(kind, arg) {
 // ── reminders ──
 function remindCard() {
   const R = N().reminders || [], d = new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-  return `<div class="card"><div class="muted" style="margin-bottom:10px">${T("remHint")}</div>
+  return `<div class="card"><div class="muted" style="margin-bottom:10px">${CLPlatform.linux(st)?(!capOK("notifications")?capCopy().reminder:(lang==="ru"?"Она скажет вслух и покажет системное уведомление. Можно попросить и в чате Astra.":"She speaks and shows a system notification. You can ask in Astra chat too.")):T("remHint")}</div>
     <div class="row"><input class="text" id="remText" style="flex:1;min-width:180px" maxlength="120" placeholder="${esc(T("remText"))}" aria-label="${esc(T("remText"))}">
       <input class="text" id="remAt" type="datetime-local" value="${d}" aria-label="${esc(T("remWhen"))}">
       <select class="text" id="remEvery" aria-label="${esc(T("remEvery"))}">${Object.entries(T("every")).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
@@ -151,7 +155,7 @@ function guestsCard() {
   const G = N().guests || [];
   return `<div class="card"><div class="muted" style="margin-bottom:12px">${T("guestsHint")}</div>
     ${N().guest ? `<div class="ok" style="margin-bottom:10px">🚪 ${T("guestNow")(esc(N().guest))}</div>` : ""}
-    <div class="row"><button class="btn primary" onclick="visitOut()">${T("guestOut")}</button><button class="btn" onclick="call('openDir', {which: 'visits'})">${T("guestDir")}</button></div>
+    <div class="row"><button class="btn primary" onclick="visitOut()">${T("guestOut")}</button><button class="btn"${capDisabled("desktopOpen")} onclick="call('openDir', {which: 'visits'})">${T("guestDir")}</button></div>
     <textarea class="text" id="guestText" rows="3" style="width:100%;margin-top:12px" spellcheck="false" placeholder="${esc(T("guestPh"))}" aria-label="${esc(T("guestPh"))}"></textarea>
     <div class="row" style="margin-top:8px"><button class="btn" onclick="visitIn()">${T("guestIn")}</button></div>
     ${G.length ? `<h2 style="margin-top:16px">${T("guestBook")}</h2>${G.map((g) => `<div class="jc-line">🚪 <b>${esc(g.name)}</b> <span class="muted">· ${esc(g.day)}${g.from ? ` · ${T("guestFrom")(esc(g.from))}` : ""}</span></div>`).join("")}` : ""}</div>`;
@@ -159,7 +163,7 @@ function guestsCard() {
 async function visitOut() {
   const v = await call("visitOut");
   const box = document.getElementById("guestText");
-  toast(T("guestCopied"));
+  toast(capOK("clipboard")?T("guestCopied"):capCopy().guestManual);
   await refresh();
   if (document.getElementById("guestText") && box) document.getElementById("guestText").value = v.text;
 }

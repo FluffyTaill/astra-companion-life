@@ -1,7 +1,7 @@
 [plugin]
 id = "companion-life"
 name = "Companion Life"
-version = "1.8.5"
+version = "1.8.6"
 description = "Your avatar lives a life of her own: needs and a mood that change through the day, pastimes she picks herself, rare words."
 author = "Taill"
 license = "MIT"
@@ -19,7 +19,7 @@ triggers = true
 ui_contributions = true
 
 [platform]
-os = ["windows"]
+os = ["windows", "linux"]
 arch = []
 
 [config]

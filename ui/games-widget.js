@@ -7,17 +7,20 @@
   clear();try{state=await call("widgetState");lang=state.lang;t=TableGames.copy[lang]||TableGames.copy.en;applyAppearance(state.appearance);}catch{return void(root.textContent=t.lost);}
   root.className="";root.innerHTML="";
   const h=document.createElement("h2");h.className="gw-title";h.textContent="🎮 "+(lang==="ru"?"Мини-игры":"Mini-games");root.append(h);
-  const offer=state.gameInvitation;
+  const offer=state.gameInvitation,desktop=CLPlatform.available(state,"desktopOverlay"),platformText=CLPlatform.words(lang);
+  if(!desktop){const hint=document.createElement("p");hint.className="gw-status";hint.textContent=platformText.fallback;root.append(hint);}
   const msg=document.createElement("p");msg.className="gw-status";msg.setAttribute("role","status");
-  if(offer&&offer.until>Date.now()){msg.textContent=t.offer+" "+t[offer.kind];root.append(msg);}
+  if(offer&&offer.until>Date.now()){msg.textContent=t.offer+" "+(CLPlatform.gameKind(state,offer.kind)==="hide-board"?platformText.hide:CLPlatform.gameKind(state,offer.kind)==="catch-board"?platformText.catch:t[offer.kind]);root.append(msg);}
   const row=document.createElement("div");row.className="gw-row";root.append(row);
-  for(const kind of ["pattern","pairs","catch","hide","catch-board"]){
-   const b=document.createElement("button");b.className="btn"+(offer?.kind===kind?" primary":"");b.textContent=t[kind];b.onclick=()=>play(kind);row.append(b);
+  for(const kind of (desktop?["pattern","pairs","catch","hide","catch-board"]:["pattern","pairs","hide","catch"])){
+   const b=document.createElement("button");b.className="btn"+(offer?.kind===kind?" primary":"");b.textContent=!desktop&&kind==="hide"?platformText.hide:!desktop&&kind==="catch"?platformText.catch:t[kind];b.onclick=()=>play(kind);row.append(b);
   }
   if(offer){const b=document.createElement("button");b.className="btn";b.textContent=t.later;b.onclick=async()=>{await call("declineGame",{kind:offer.kind,until:offer.until});show()};row.append(b);}
   root.append(msg);
   async function play(kind){
    if(busy)return;
+   kind=CLPlatform.gameKind(state,kind);
+   if(kind==="hide-board"){dispose=HideGame.mount(root,{language:lang,call,close:show});return;}
    if(["pattern","pairs","catch-board"].includes(kind)){
     dispose=TableGames.mount(root,{language:lang,kind,call,close:show});return;
    }

@@ -337,3 +337,50 @@ lines in Astra's log; sends nothing anywhere.
 
 ### Взаимодействие с Anim Studio во время работы Astra
 Companion Life уступает собственные движения и игры рабочим состояниям `as_work`, `as_work_files`, `as_work_code` и другим. При запущенной задаче он наблюдает реальные события action_start/action_end из журнала Astra и, если установлен новый Anim Studio, читает его кратковременный индикатор работы для активной модели. Не отправляет idle поверх работы, не запускает игры или фоновые перезапуски. В диагностике виден факт подтверждения состояния движком; если оно ещё не появилось, показывается ожидание. Индикатор не содержит команд или личных данных. При выключенном Anim Studio базовая работа Astra всё равно защищена событиями движка.
+
+## Linux support in 1.8.6 / Поддержка Linux
+
+One Companion Life plugin ID and one noarch source bundle for Windows x64 and Linux x64.
+Linux uses Astra's documented XDG config directory: `$XDG_CONFIG_HOME/astra`
+(absolute XDG value), otherwise `~/.config/astra`. Existing Windows paths and
+features are retained. Never copy a Windows integrity key into Linux. Import a
+backup only through the existing backup UI; cross-device provenance is marked as
+unverified as before. A local Linux HMAC key is generated in
+`companion-life/.integrity/key.json` (0700 directory, 0600 file); keep it private
+and back it up securely. Missing/invalid/insecure key on an existing signed
+profile fails closed rather than overwriting the signed state. No API tokens
+are stored by the platform adapter.
+
+- Needs, mood, offline phrases, relationship, coins, workshop, diary, room,
+  reminders/timers and game boards run without optional desktop dependencies.
+- Desktop native hide-and-seek and heart use their existing browser boards on
+  Linux; same rewards, no forced avatar hiding, no desktop capture.
+- Read active character/pack and daemon log from the documented config location.
+  Animation triggers require actual available model state and Astra commands.
+  Native Linux avatar playback has not been validated. Pack rewriting and forced
+  restart are blocked on Linux until a supported native reload interface exists.
+- If present: `playerctl` (MPRIS), `wpctl` or `pactl` (audio), `pactl`
+  (microphone use metadata only), battery via sysfs, `xdg-open`, `notify-send`,
+  `wl-copy` on Wayland or `xclip`/`xsel` on X11. No tools are installed
+  automatically; missing tools/calls resolve unavailable without a crash. A tool
+  on PATH is not enough to report audio and activity sensors as available: a
+  successful real sample is required. The UI may show unavailable during the
+  first sampling interval.
+- X11 only: `xprintidle` for idle, `xdotool` foreground process, `wmctrl`
+  window count. Wayland is not treated as X11 even if Xwayland is installed;
+  no global pointer, idle/foreground/window monitoring if unsupported. Unknown
+  idle is not assumed present or away. Automatic presence-based invitations and
+  absence/return tracking are deferred until actual activity is observed.
+- Automatic screenshots/OCR, album captures, desktop overlay, Steam GSI,
+  wallpaper/screen power and shutdown are not offered on Linux. Screen capture
+  is not simulated or routed around desktop permission mechanisms. The UI shows
+  unavailable capabilities without changing retained preferences.
+- In Astra's developer/import screen, choose the local `.astraplugin`. Manual
+  import variant excludes only optional `send_chat_message` (AI starts chat)
+  permission; regular release source keeps existing permissions. A manual test
+  file is a local import, not a catalog publication. Confirm settings and back up progress
+  before importing; native Astra Linux requires a real Linux desktop installation
+  for final validation.
+
+Official references: [platforms and paths](https://github.com/mihailinl/AstraPlugins/blob/master/docs/en/1-orientation/platforms.md),
+[SDK client scope](https://github.com/mihailinl/AstraPlugins/blob/master/astra-plugin-sdk-ts/src/daemon-client.ts).

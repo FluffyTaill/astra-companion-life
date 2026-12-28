@@ -191,7 +191,7 @@ function yearCard() {
   const F = Y().year || {}, rows = yearRows(), desc = `${T("yearTitle")(F.year)}: ${rows.map(([n, l]) => `${n} ${l}`).join(", ")}`;
   return `<div class="card"><div class="muted" style="margin-bottom:12px">${T("yearHint")}</div>
     <img alt="${esc(desc)}" src="${drawYear()}" style="width:min(360px,100%);border-radius:14px;display:block;margin-bottom:10px">
-    <div class="row"><button class="btn primary" onclick="saveYear()">${T("yearSave")}</button><button class="btn" onclick="call('openCards')">${T("cardOpen")}</button></div></div>`;
+    <div class="row"><button class="btn primary" onclick="saveYear()">${T("yearSave")}</button><button class="btn"${capDisabled("desktopOpen")} onclick="call('openCards')">${T("cardOpen")}</button></div></div>`;
 }
 async function saveYear() {
   await call("saveCardImage", { day: `${Y().year?.year}-00-00`, data: drawYear() });

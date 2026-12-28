@@ -2,8 +2,9 @@
 (async () => {
   const root = document.getElementById("hide-widget"), demo = new URLSearchParams(location.search).has("sample");
   const call = (m, p = {}) => window.astra.callBackend(m, p);
-  let lang = (navigator.language || "").startsWith("ru") ? "ru" : "en";
-  if (!demo) try { lang = (await call("widgetState")).lang || lang; } catch {}
+  let lang = (navigator.language || "").startsWith("ru") ? "ru" : "en", widgetState;
+  if (!demo) try { widgetState=await call("widgetState");lang = widgetState.lang || lang; } catch {}
+  if(!demo && !CLPlatform.available(widgetState,"desktopOverlay")){const dispose=HideGame.mount(root,{language:lang,call});const hint=document.createElement("p");hint.className="hg-how";hint.textContent=CLPlatform.words(lang).fallback;root.prepend(hint);addEventListener("pagehide",dispose,{once:true});return;}
   const ru = lang === "ru";
   root.classList.add("hg");
   root.innerHTML = `<div class="hg-top"><strong>${ru ? "Прятки" : "Hide and Seek"}</strong></div>
