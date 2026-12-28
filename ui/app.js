@@ -29,7 +29,7 @@ const I18N = {
     pointerActive: "Нажми на розовое сердечко на рабочем столе за 8 секунд.",
     pointerWin: "Сердечко поймано!", pointerMiss: "Сердечко улетело.",
     pointerCancelled: "Раунд прерван.",
-    hideActive: "Ищи следы", hideVisible: "Аватар не удалось скрыть безопасно", gameEnding: "Завершаю игру…", hideWin: "Нашёл её!", hideMiss: "Она спряталась!", desktopError: "Не удалось показать следы на рабочем столе. Проверь запуск PowerShell.", pointerCancel: "Отменить игру", pointerFail: { desktop: "Не удалось запустить прятки на рабочем столе.", pointer: "Астра пока не передаёт положение курсора. Проверь, что аватар виден.", cancelled: "Игра отменена.", busy: "Сейчас аватар занят.", off: "Сначала включи Companion Life.", animation: "Не удалось запустить анимацию. Проверь набор аватара.", commands: "Команды анимаций не подключены. Открой «Настройка» и проверь их." },
+    hideActive: "Ищи следы", hideVisible: "Аватар не удалось скрыть безопасно", gameEnding: "Завершаю игру…", hideWin: "Нашёл её!", hideMiss: "Она спряталась!", desktopError: "Не удалось показать следы на рабочем столе. Проверь запуск PowerShell.", pointerCancel: "Отменить игру", pointerFail: { work:"Astra сейчас выполняет задачу. Игра доступна после завершения.", desktop: "Не удалось запустить прятки на рабочем столе.", pointer: "Астра пока не передаёт положение курсора. Проверь, что аватар виден.", cancelled: "Игра отменена.", busy: "Сейчас аватар занят.", off: "Сначала включи Companion Life.", animation: "Не удалось запустить анимацию. Проверь набор аватара.", commands: "Команды анимаций не подключены. Открой «Настройка» и проверь их." },
     diary: "Дневник", diaryEmpty: "Пока пусто — первые записи появятся сегодня.",
     diaryCols: { work: "за компьютером", pats: "погладили", naps: "дремала", music: "музыка", games: "игр", chats: "задач Astra", played: "мини-игр", late: "после полуночи" },
     pastimes: "Занятия", pastimesHint: "Что она умеет в наборе персонажа «{c}». Плагин ищет состояния по похожим именам (wave/hello, texting/phone…), так что подходит любой набор. Серые — не нашлось.",
@@ -66,7 +66,7 @@ const I18N = {
     pointerActive: "Click the heart appearing on your desktop within 8 seconds.",
     pointerWin: "You caught the heart!", pointerMiss: "The heart flew away.",
     pointerCancelled: "Round interrupted.",
-    hideActive: "Find the clues", hideVisible: "The avatar could not be hidden safely", gameEnding: "Finishing game…", hideWin: "You found her!", hideMiss: "She got away!", desktopError: "Could not show desktop clues. Check PowerShell.", pointerCancel: "Cancel game", pointerFail: { desktop: "Could not start desktop hide and seek.", pointer: "Astra is not reporting the cursor position. Check that the avatar is visible.", cancelled: "Game cancelled.", busy: "The avatar is busy right now.", off: "Turn on Companion Life first.", animation: "Couldn't play the animation. Check the avatar pack.", commands: "Animation commands are not connected. Check them in Setup." },
+    hideActive: "Find the clues", hideVisible: "The avatar could not be hidden safely", gameEnding: "Finishing game…", hideWin: "You found her!", hideMiss: "She got away!", desktopError: "Could not show desktop clues. Check PowerShell.", pointerCancel: "Cancel game", pointerFail: { work:"Astra is working on a task. Try again when it finishes.", desktop: "Could not start desktop hide and seek.", pointer: "Astra is not reporting the cursor position. Check that the avatar is visible.", cancelled: "Game cancelled.", busy: "The avatar is busy right now.", off: "Turn on Companion Life first.", animation: "Couldn't play the animation. Check the avatar pack.", commands: "Animation commands are not connected. Check them in Setup." },
     diary: "Diary", diaryEmpty: "Empty so far — the first entries appear today.",
     diaryCols: { work: "at the computer", pats: "pats", naps: "naps", music: "music", games: "games", chats: "Astra tasks", played: "little games", late: "after midnight" },
     pastimes: "Pastimes", pastimesHint: "What she can do in the pack of “{c}”. The plugin finds states by similar names (wave/hello, texting/phone…), so any pack will do. Greyed out — not found.",
@@ -328,16 +328,17 @@ async function setAppearance(patch) {
 }
 function playCard() {
   const { game, gameResult: r, gameProgress: progress } = st.soul?.now || {};
-  const status = gameStatus(game, r, progress);
+  const working=!!st.soul?.now?.director?.work?.active;
+  const status = gameStatus(game, r, progress, working);
   const t=TableGames.copy[lang]||TableGames.copy.en;
   return `<div class="card">
     <h2>${T("playTitle")}</h2>
     <div class="muted" style="margin-bottom:10px">${T("playHint")}</div>
-    <div class="row"><button class="btn" id="hide-start" onclick="playGame('hide')"${game || catchBusy ? " disabled" : ""}>${T("playHide")}</button><button class="btn" id="catch-start" onclick="playGame('catch')"${game || catchBusy ? " disabled" : ""}>${T("playCatch")}</button><button class="btn" id="catch-cancel" onclick="cancelPointerGame()"${game && !catchBusy ? "" : " hidden"}>${T("pointerCancel")}</button></div>
+    <div class="row"><button class="btn" id="hide-start" onclick="playGame('hide')"${game || catchBusy || working ? " disabled" : ""}>${T("playHide")}</button><button class="btn" id="catch-start" onclick="playGame('catch')"${game || catchBusy || working ? " disabled" : ""}>${T("playCatch")}</button><button class="btn" id="catch-cancel" onclick="cancelPointerGame()"${game && !catchBusy ? "" : " hidden"}>${T("pointerCancel")}</button></div>
     <div class="row" style="margin-top:10px">
-      <button class="btn" id="pattern-start" onclick="openTableGame('pattern')" ${game||catchBusy?"disabled":""}>✦ ${t.pattern}</button>
-      <button class="btn" id="pairs-start" onclick="openTableGame('pairs')" ${game||catchBusy?"disabled":""}>◆ ${t.pairs}</button>
-      <button class="btn" id="catch-board-start" onclick="openTableGame('catch-board')" ${game||catchBusy?"disabled":""}>${lang==="ru"?"♡ Сердечко на поле":"♡ Heart on board"}</button>
+      <button class="btn" id="pattern-start" onclick="openTableGame('pattern')" ${game||catchBusy||working?"disabled":""}>✦ ${t.pattern}</button>
+      <button class="btn" id="pairs-start" onclick="openTableGame('pairs')" ${game||catchBusy||working?"disabled":""}>◆ ${t.pairs}</button>
+      <button class="btn" id="catch-board-start" onclick="openTableGame('catch-board')" ${game||catchBusy||working?"disabled":""}>${lang==="ru"?"♡ Сердечко на поле":"♡ Heart on board"}</button>
     </div>
     <div class="muted" id="catch-status" style="margin-top:8px" role="status">${esc(status)}</div>
   </div>`;
@@ -659,38 +660,55 @@ function shareCard() {
 
 // The existing Animations window doubles as a live, read-only diagnostic panel.
 const DIAG_TEXT = {
-  ru: { title: "Диагностика анимаций", refresh: "Обновить", loading: "Читаю наборы текущей модели…", failed: "Не удалось прочитать диагностику.", character: "Персонаж", packs: "Наборы", known: "Найденные состояния", partial: "Некоторые наборы (например, встроенные) недоступны для чтения. «Неизвестно» не означает, что анимации нет.", found: "Найдена", missing: "Не найдена", unknown: "Неизвестно", unreadable: "не удалось прочитать", ready: "Команда анимации готова", commands: "Команда анимации не активна. Создай команды в «Первые шаги» и перезапусти Astra, если нужно.", setup: "Первые шаги", try: "▶ Проверить", stop: "■ Вернуть в idle", states: "Все найденные состояния", gestures: "Жесты к репликам", pastimes: "Занятия и реакции", system: "Системное состояние", sent: "Команда отправлена в Astra. Проверь движение на аватаре.", stopped: "Команда возврата в idle отправлена.", stale: "Модель сменилась. Диагностика обновлена.", busy: "Аватар занят или выполняет другую проверку. Попробуй чуть позже.", error: "Astra не приняла команду.", notFound: "Состояние не найдено в текущем наборе.", hint: "Проверка лишь запускает состояние через существующую команду и не меняет прогресс. У зацикленных анимаций нажми «Вернуть в idle».", aliases: "Имена для поиска", labels: {read: "читает", tea: "пьёт чай", hug: "обнимает игрушку", shrug: "пожимает плечами", laugh: "смеётся", clap: "аплодирует", thanks: "благодарит", yes: "соглашается", no: "отказывает", sulk: "дуется", pats: "хватит поглаживаний"} },
-  en: { title: "Animation diagnostics", refresh: "Refresh", loading: "Reading the current character's packs…", failed: "Couldn't read diagnostics.", character: "Character", packs: "Packs", known: "States found", partial: "Some packs (such as built-in packs) cannot be read. Unknown does not mean missing.", found: "Found", missing: "Missing", unknown: "Unknown", unreadable: "cannot read", ready: "Animation command is ready", commands: "Animation command is inactive. Create it in First steps and restart Astra if needed.", setup: "First steps", try: "▶ Test", stop: "■ Return to idle", states: "All discovered states", gestures: "Speech gestures", pastimes: "Pastimes and reactions", system: "System state", sent: "Command sent to Astra. Check the movement on the avatar.", stopped: "Return-to-idle command sent.", stale: "Character changed. Diagnostics refreshed.", busy: "Avatar is busy or testing another movement. Try again shortly.", error: "Astra did not accept the command.", notFound: "State not found in the current pack.", hint: "Testing sends a state through the existing command without changing progress. Return to idle after a looping animation.", aliases: "Names searched", labels: {read: "reads", tea: "drinks tea", hug: "hugs a plush", shrug: "shrugs", laugh: "laughs", clap: "claps", thanks: "thanks", yes: "agrees", no: "refuses", sulk: "sulks", pats: "enough pats"} }
+  ru: { title: "Диагностика анимаций", refresh: "Обновить", loading: "Читаю наборы текущей модели…", failed: "Не удалось прочитать диагностику.", character: "Персонаж", packs: "Наборы", known: "Найденные состояния", partial: "Некоторые наборы (например, встроенные) недоступны для чтения. «Неизвестно» не означает, что анимации нет.", found: "Найдена", missing: "Не найдена", unknown: "Неизвестно", unreadable: "не удалось прочитать", ready: "Команда анимации готова", commands: "Команда анимации не активна. Создай команды в «Первые шаги» и перезапусти Astra, если нужно.", setup: "Первые шаги", try: "▶ Проверить", stop: "■ Вернуть в idle", states: "Все найденные состояния", gestures: "Жесты к репликам", pastimes: "Занятия и реакции", system: "Системное состояние", sent: "Команда отправлена в Astra. Проверь движение на аватаре.", stopped: "Команда возврата в idle отправлена.", stale: "Модель сменилась. Диагностика обновлена.", busy: "Аватар занят или выполняет другую проверку. Попробуй чуть позже.", error: "Astra не приняла команду.", work:"Astra работает. Дождись завершения задачи.", notFound: "Состояние не найдено в текущем наборе.", hint: "Проверка лишь запускает состояние через существующую команду и не меняет прогресс. У зацикленных анимаций нажми «Вернуть в idle».", aliases: "Имена для поиска", labels: {read: "читает", tea: "пьёт чай", hug: "обнимает игрушку", shrug: "пожимает плечами", laugh: "смеётся", clap: "аплодирует", thanks: "благодарит", yes: "соглашается", no: "отказывает", sulk: "дуется", pats: "хватит поглаживаний"} },
+  en: { title: "Animation diagnostics", refresh: "Refresh", loading: "Reading the current character's packs…", failed: "Couldn't read diagnostics.", character: "Character", packs: "Packs", known: "States found", partial: "Some packs (such as built-in packs) cannot be read. Unknown does not mean missing.", found: "Found", missing: "Missing", unknown: "Unknown", unreadable: "cannot read", ready: "Animation command is ready", commands: "Animation command is inactive. Create it in First steps and restart Astra if needed.", setup: "First steps", try: "▶ Test", stop: "■ Return to idle", states: "All discovered states", gestures: "Speech gestures", pastimes: "Pastimes and reactions", system: "System state", sent: "Command sent to Astra. Check the movement on the avatar.", stopped: "Return-to-idle command sent.", stale: "Character changed. Diagnostics refreshed.", busy: "Avatar is busy or testing another movement. Try again shortly.", error: "Astra did not accept the command.", work:"Astra is working. Wait until the task ends.", notFound: "State not found in the current pack.", hint: "Testing sends a state through the existing command without changing progress. Return to idle after a looping animation.", aliases: "Names searched", labels: {read: "reads", tea: "drinks tea", hug: "hugs a plush", shrug: "shrugs", laugh: "laughs", clap: "claps", thanks: "thanks", yes: "agrees", no: "refuses", sulk: "sulks", pats: "enough pats"} }
 };
-let diag = null, diagBusy = false, diagFailed = false, diagSeq = 0;
+let diag = null, diagBusy = false, diagRefreshing = false, diagFailed = false, diagSeq = 0, animHelpOpen = false, animStatesOpen = false;
 const diagnosticText = () => DIAG_TEXT[lang] || DIAG_TEXT.en;
 const bindingCopy = () => lang === "ru"
-  ? { auto: "Автоматически", hint: "Для каждого занятия выбери своё состояние. Чтобы добавить VRMA, FBX или GLB, импортируй файл в Anim Studio, отметь текущую модель, нажми «Применить», затем «Обновить» здесь. Привязки сохраняются отдельно для каждой модели.", missing: "Назначение недоступно; используется автопоиск", saved: "Привязка сохранена" }
-  : { auto: "Automatic", hint: "Assign a state to each pastime. Import VRMA, FBX or GLB in Anim Studio, select the current model, click Apply, then refresh here. Assignments are saved separately for each model.", missing: "Assigned state missing; automatic fallback", saved: "Assignment saved" };
+  ? { auto: "Авто", hint:"Вставь имя состояния или найди его в поле, затем «Назначить». «Авто» снимает назначение.", help:"Как подключить Anim Studio", detail:"В Anim Studio включи «В набор персонажа», нажми «Применить» и скопируй as_… Затем обнови список здесь. Привязки хранятся отдельно для каждой модели.", placeholder:"Имя состояния / поиск", assigned:"Назначено", pending:"Обновляю список…", retry:"Не удалось обновить список; показаны предыдущие данные.", noPreview:"Нет доступного состояния для проверки.", missing:"Сохранено, но сейчас недоступно",saved:"Привязка сохранена",paste:"Вставь имя состояния или начни поиск",apply:"Назначить",selected:"Сохранённое состояние",addon:"Только аддон",errors:{format:"Нужно точное имя состояния (буквы, цифры, _ или -), например as_read.",system:"Это системное состояние, его нельзя назначить.",unknown:"Состояние не найдено у активной модели. В Anim Studio проверь модель, включи «В набор персонажа», примени и обнови.",unreadable:"Нельзя подтвердить состояние: собственный набор модели недоступен или не прочитан. В Anim Studio создай/выбери собственный набор, примени и обнови.", "addon-only":"Состояние есть только в аддоне. В Anim Studio включи «В набор персонажа», затем «Применить» и обнови список."} }
+  : { auto:"Auto",hint:"Paste or search for a state, then select Assign. Auto clears the assignment.",help:"How to connect Anim Studio",detail:"Enable In character pack in Anim Studio, Apply, then copy as_… Refresh the list here. Bindings are saved separately for each model.",placeholder:"State name / search",assigned:"Assigned",pending:"Refreshing list…",retry:"Refresh failed; showing previous data.",noPreview:"No available state to preview.",missing:"Saved, currently unavailable",saved:"Assignment saved",paste:"Paste state name or search",apply:"Assign",selected:"Saved state",addon:"Addon only",errors:{format:"Enter an exact state name (letters, digits, _ or -), e.g. as_read.",system:"This is a system state and cannot be assigned.",unknown:"State not found for this model. Check the current model in Anim Studio, enable In character pack, Apply, then refresh.",unreadable:"Cannot verify the state: the character's own pack is not readable. Create/select its own pack in Anim Studio, Apply, then refresh.", "addon-only":"State is only in an add-on. Enable In character pack in Anim Studio, Apply, then refresh."} };
+const pastimeDrafts=new Map();
+const bindingKey=(character,id)=>JSON.stringify([character,id]);
+function bindingMessage(note){return bindingCopy().errors[note]||diagnosticText()[note]||diagnosticText().error;}
+function bindingOptions(id, states=[]){
+  return `<datalist id="${id}">${states.filter(x=>x.testable).map(x=>`<option value="${esc(x.state)}" label="${esc(x.state+" · "+(x.source||[]).join(", "))}"></option>`).join("")}</datalist>`;
+}
+function setPastimeDraft(index,value){
+  const row=diag?.rows?.[index];
+  if(row?.group==="pastime")pastimeDrafts.set(bindingKey(diag.character,row.id),value);
+}
 async function assignPastime(index, state) {
-  if (!diag || diagBusy) return;
+  if (!diag || diagBusy || diagRefreshing) return;
   const row = diag.rows[index], character = diag.character, t = diagnosticText();
   if (!row || row.group !== "pastime") return;
+  const key=bindingKey(character,row.id);
+  if(state===undefined){
+    state=document.getElementById("paste-"+row.id)?.value?.trim()||"";
+    if(!state){toast(bindingCopy().errors.format);return;}
+  }
   diagBusy = true;
+  let refreshList=false;
   try {
     const r = await call("bindPastime", { character, id: row.id, state });
-    toast(r.ok ? bindingCopy().saved : r.note === "unknown" ? t.notFound : t[r.note] || t.error);
+    if(r?.ok){pastimeDrafts.delete(key);toast(bindingCopy().saved);refreshList=true;}
+    else{toast(bindingMessage(r?.note));refreshList=r?.note==="stale";}
   } catch { toast(t.error); }
-  finally { diagBusy = false; if (win === "moves") await refreshAnimationDiagnostic(); }
+  finally { diagBusy = false; if (win === "moves") {if(refreshList)await refreshAnimationDiagnostic();else render();} }
 }
 async function refreshAnimationDiagnostic() {
   const seq = ++diagSeq;
-  diag = null; diagFailed = false; render();
+  diagRefreshing = true; diagFailed = false; render();
   try {
     const result = await call("animationDiagnostic");
     if (seq === diagSeq) diag = result;
   } catch {
     if (seq === diagSeq) diagFailed = true;
   }
-  if (seq === diagSeq) render();
+  if (seq === diagSeq) { diagRefreshing=false; render(); }
 }
 async function tryDiagnosticState(index, raw = false, stop = false) {
-  if (diagBusy || !diag) return;
+  if (diagBusy || diagRefreshing || !diag) return;
   const row = (raw ? diag.states : diag.rows)[index];
   if (!stop && !row?.testable) return;
   const character = diag.character;
@@ -708,33 +726,60 @@ async function tryDiagnosticState(index, raw = false, stop = false) {
 function directorCard(d) {
   const v=d?.director;if(!v)return "";
   const ru=lang==="ru";
-  const names=ru?{ idle:"Ожидание", playing:"Движение выполняется", pending:"Ожидание подтверждения", sent:"Команда отправлена", finished:"Занятие завершено", released:"Движение завершено или сменилось", protected:"Astra управляет моделью", unavailable:"Нет подходящего состояния", unverified:"Нет подтверждения от движка", unconfirmed:"Движение не подтверждено", preview:"Ручная проверка/реакция", game:"Игра", focus:"Тихий режим / занятость", sleep:"Сон", holding:"Длительное занятие", sequence:"Цепочка движений", manual:"Ручное действие", repeat:"Пауза между повторами", animation:"Другое движение", character:"Смена модели", commands:"Команды Astra не подключены", error:"Ошибка команды", quiet:"Спокойный режим", off:"Выключено" }
-    :{idle:"Waiting",playing:"Playing",pending:"Waiting for confirmation",sent:"Command sent",finished:"Finished",released:"Motion changed",protected:"Astra controls the avatar",unavailable:"State unavailable",unverified:"No engine observation",unconfirmed:"Not confirmed",preview:"Manual preview/reaction",game:"Game",focus:"Focus",sleep:"Sleeping",holding:"Long activity",sequence:"Sequence",manual:"Manual action",repeat:"Repeat cooldown",animation:"Other movement",character:"Model changed",commands:"Astra commands missing",error:"Command failed",quiet:"Quiet mode",off:"Disabled"};
-  return `<section class="card" style="margin-bottom:10px"><h3>${ru?"Режиссёр поведения":"Behavior director"}</h3><div class="muted">${ru?"Один планировщик, без перебивания игры и чужих состояний. Движение подтверждается журналом Astra.":"One planner, protecting games and external motions. Movement is confirmed by Astra’s log."}</div><div class="row" style="margin:8px 0"><label>${ru?"Инициатива":"Initiative"} <select class="text" onchange="setDirectorMode(this.value)" aria-label="${ru?"Режим режиссёра":"Director mode"}"><option value="adaptive" ${v.mode!=="quiet"?"selected":""}>${ru?"Адаптивная":"Adaptive"}</option><option value="quiet" ${v.mode==="quiet"?"selected":""}>${ru?"Спокойная":"Quiet"}</option></select></label><span class="chip">${esc(names[v.status]||v.status)}</span>${v.speaking?`<span class="chip">${ru?"Говорит / речевой интервал":"Speech/cooldown"}</span>`:""}</div><div class="muted">${ru?"Спокойная: меньше инициативных движений, игр и сценок; уход и ручные действия остаются.":"Quiet: less initiative, movement and scenes; care and manual actions remain."}${v.state?` · ${esc(v.state)}`:""}</div></section>`;
+  const names=ru?{"astra-work":"Astra работает", idle:"Ожидание", playing:"Движение выполняется", pending:"Ожидание подтверждения", sent:"Команда отправлена", finished:"Занятие завершено", released:"Движение завершено или сменилось", protected:"Astra управляет моделью", unavailable:"Нет подходящего состояния", unverified:"Нет подтверждения от движка", unconfirmed:"Движение не подтверждено", preview:"Ручная проверка/реакция", game:"Игра", focus:"Тихий режим / занятость", sleep:"Сон", holding:"Длительное занятие", sequence:"Цепочка движений", manual:"Ручное действие", repeat:"Пауза между повторами", animation:"Другое движение", character:"Смена модели", commands:"Команды Astra не подключены", error:"Ошибка команды", quiet:"Спокойный режим", off:"Выключено" }
+    :{"astra-work":"Astra is working",idle:"Waiting",playing:"Playing",pending:"Waiting for confirmation",sent:"Command sent",finished:"Finished",released:"Motion changed",protected:"Astra controls the avatar",unavailable:"State unavailable",unverified:"No engine observation",unconfirmed:"Not confirmed",preview:"Manual preview/reaction",game:"Game",focus:"Focus",sleep:"Sleeping",holding:"Long activity",sequence:"Sequence",manual:"Manual action",repeat:"Repeat cooldown",animation:"Other movement",character:"Model changed",commands:"Astra commands missing",error:"Command failed",quiet:"Quiet mode",off:"Disabled"};
+  const wk=v.work?.active?v.work:null;
+  const labels=ru?{browser:"браузер",files:"файлы",app:"приложения",music:"музыка",video:"видео",code:"код"}:{browser:"browser",files:"files",app:"apps",music:"music",video:"video",code:"code"};
+  const kind=wk?.state?.replace(/^as_work_?/,""),workText=wk?(wk.state?(ru?"Рабочая анимация подтверждена журналом Astra":"Work animation confirmed by Astra log")+(labels[kind]?" · "+labels[kind]:""):(ru?"Задача активна; Companion освободил управление и ждёт рабочее состояние.":"Task active; Companion has yielded, waiting for the work state.")):"";
+  return `<section class="card" style="margin-bottom:10px"><h3>${ru?"Режиссёр поведения":"Behavior director"}</h3><div class="muted">${ru?"Один планировщик, без перебивания игры и чужих состояний. Движение подтверждается журналом Astra.":"One planner, protecting games and external motions. Movement is confirmed by Astra’s log."}</div><div class="row" style="margin:8px 0"><label>${ru?"Инициатива":"Initiative"} <select class="text" onchange="setDirectorMode(this.value)" aria-label="${ru?"Режим режиссёра":"Director mode"}"><option value="adaptive" ${v.mode!=="quiet"?"selected":""}>${ru?"Адаптивная":"Adaptive"}</option><option value="quiet" ${v.mode==="quiet"?"selected":""}>${ru?"Спокойная":"Quiet"}</option></select></label><span class="chip">${esc(names[v.status]||v.status)}</span>${v.speaking?`<span class="chip">${ru?"Говорит / речевой интервал":"Speech/cooldown"}</span>`:""}</div><div class="muted">${ru?"Спокойная: меньше инициативных движений, игр и сценок; уход и ручные действия остаются.":"Quiet: less initiative, movement and scenes; care and manual actions remain."}${v.state?` · ${esc(v.state)}`:""}</div>${workText?`<p class="notice">${esc(workText)}</p>`:""}</section>`;
 }
 async function setDirectorMode(mode) {
   try { await call("setSoul", {patch:{directorMode:mode}}); await refreshAnimationDiagnostic(); }
   catch {toast(lang==="ru"?"Не удалось сохранить режим":"Could not save mode");}
 }
 function pastimesCard() {
-  const t = diagnosticText(), d = diag;
-  const button = (row, i, raw = false) => row.testable ? `<button class="btn" data-state="${esc(row.state)}" onclick="tryDiagnosticState(${i}, ${raw})" ${!d.command?.listening || diagBusy ? "disabled" : ""}>${t.try}</button>` : "";
-  const label = row => esc(t.labels[row.id] || T("names")[row.id] || row.id);
-  const b = bindingCopy();
-  const chooser = (row, i) => row.group !== "pastime" ? "" : `<div><select class="text" aria-label="${label(row)}" data-pastime="${esc(row.id)}" onchange="assignPastime(${i},this.value)" ${diagBusy || !d.character ? "disabled" : ""}><option value="" ${!row.bound ? "selected" : ""}>${b.auto}</option>${row.bindingMissing ? `<option selected disabled>${esc(row.bound)} — ${b.missing}</option>` : ""}${d.states.filter(x=>x.testable).map(x=>`<option value="${esc(x.state)}" ${row.bound === x.state ? "selected" : ""}>${esc(x.state + " — " + x.source.join(", "))}</option>`).join("")}</select></div>`;
-  const line = (row, i) => `<div class="row" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);gap:8px"><div style="min-width:0;flex:1"><strong>${label(row)}</strong> <span class="chip ${row.state ? "on" : ""}">${esc(t[row.status])}</span><div class="muted" style="overflow-wrap:anywhere">${row.state ? esc(row.state) + " · " + esc(row.source.join(", ")) : esc(t.aliases + ": " + row.names.join(", "))}</div>${chooser(row,i)}</div>${button(row, i)}</div>`;
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>${t.title}</h2><button class="btn" onclick="refreshAnimationDiagnostic()" ${diagBusy ? "disabled" : ""}>${t.refresh}</button></div>
-  ${!d ? `<p class="muted">${diagFailed ? t.failed : t.loading}</p>` : `
+  const t=diagnosticText(),d=diag,b=bindingCopy(),busy=diagBusy||diagRefreshing;
+  const label=row=>esc(t.labels[row.id]||T("names")[row.id]||row.id);
+  const preview=(row,i,raw=false)=>{
+    const disabled=!row.testable||!d.command?.listening||busy||d.director?.work?.active;
+    const reason=busy?b.pending:d.director?.work?.active?t.work:!row.testable?(row.note==="addon-only"?b.errors["addon-only"]:row.note==="system"?t.system:b.noPreview):!d.command?.listening?t.commands:t.hint;
+    return `<button class="btn anim-preview" data-state="${esc(row.state||"")}" onclick="tryDiagnosticState(${i}, ${raw})" title="${esc(reason)}" ${disabled?"disabled":""}>${t.try.replace("▶","▶︎")}</button>`;
+  };
+  const status=row=>{
+    const note=row.state&&d.states.find(x=>x.state===row.state)?.note;
+    const text=note==="addon-only"?b.addon:note==="system"?t.system:t[row.status];
+    return `<span class="anim-status ${row.testable?"available":row.status==="unknown"?"unknown":"unavailable"}">${esc(text||t.unknown)}</span>`;
+  };
+  const info=(row,i)=>`<div class="anim-info"><div class="anim-name"><strong>${label(row)}</strong>${status(row)}</div>
+      <div class="anim-meta" title="${esc(row.state?row.state+" · "+row.source.join(", "):t.aliases+": "+row.names.join(", "))}">${row.state?`<code>${esc(row.state)}</code>${row.source.length?` <span>· ${esc(row.source.join(", "))}</span>`:""}`:`<span>${esc(t.aliases)}:</span> ${esc(row.names.join(", "))}`}</div></div>`;
+  const pastime=(row,i)=>{
+    const value=pastimeDrafts.get(bindingKey(d.character,row.id))??row.bound??"",disabled=busy||!d.character?"disabled":"";
+    return `<div class="anim-row" data-activity="${esc(row.id)}">
+      ${info(row,i)}
+      <div class="anim-edit"><div class="anim-controls">
+        <input class="text" type="text" id="paste-${esc(row.id)}" data-pastime="${esc(row.id)}" aria-label="${label(row)} · ${b.paste}" title="${b.paste}" placeholder="${b.placeholder}" list="pastime-state-options" autocomplete="off" spellcheck="false" maxlength="120" value="${esc(value)}" oninput="setPastimeDraft(${i},this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();assignPastime(${i})}" ${disabled}>
+        <button class="btn primary anim-assign" onclick="assignPastime(${i})" ${disabled}>${b.apply}</button>
+        <button class="btn anim-auto" onclick="assignPastime(${i},'')" ${disabled}>${b.auto}</button>
+        ${preview(row,i)}
+      </div>
+      ${row.bound?`<div class="anim-bound ${row.bindingMissing?"unavailable":""}" title="${esc(row.bindingMissing?b.errors[row.bindingNote]||b.missing:b.selected)}">${esc(b.assigned)}: <code>${esc(row.bound)}</code>${row.bindingMissing?` <span>· ${esc(b.missing)}</span>`:""}</div>`:""}</div>
+    </div>`;
+  };
+  const gesture=(row,i)=>`<div class="anim-row anim-gesture">${info(row,i)}${preview(row,i)}</div>`;
+  return `<div class="card anim-panel"><div class="anim-heading"><h2>${t.title}</h2><button class="btn" onclick="refreshAnimationDiagnostic()" ${busy?"disabled":""}>${t.refresh}</button></div>
+  ${!d?`<p class="muted">${diagFailed?t.failed:t.loading}</p>`:`
   ${directorCard(d)}
-  <p class="muted">${t.character}: <strong>${esc(d.character || "—")}</strong> · ${t.known}: ${d.count}</p>
-  <div class="muted">${t.packs}: ${d.packs.map(p => esc(p.id || "—") + " (" + (p.status === "read" ? p.count : t.unreadable) + ")").join(" · ")}</div>
-  ${!d.complete ? `<p class="notice">${t.partial}</p>` : ""}
-  <p class="muted">${d.command?.listening ? "✓ " + t.ready : t.commands + ` <button class="btn" onclick="openWindow('setup')">${t.setup}</button>`}</p>
-  <p class="muted">${t.hint}</p>
-  ${d.preview ? `<button class="btn" onclick="tryDiagnosticState(0, false, true)" ${diagBusy || !d.command?.listening ? "disabled" : ""}>${t.stop}</button>` : ""}
-  <h3>${t.pastimes}</h3><p class="muted">${b.hint}</p>${d.rows.map((r,i) => r.group === "pastime" ? line(r,i) : "").join("")}
-  <h3>${t.gestures}</h3>${d.rows.map((r,i) => r.group === "gesture" ? line(r,i) : "").join("")}
-  <details><summary>${t.states} (${d.count})</summary>${d.states.map((r,i) => `<div class="row" style="justify-content:space-between;padding:5px 0"><span style="overflow-wrap:anywhere;flex:1">${esc(r.state)} <small class="muted">${esc(r.source.join(", "))}${r.testable ? "" : " · " + t.system}</small></span>${button(r,i,true)}</div>`).join("")}</details>`}</div>`;
+  <div class="anim-overview"><span>${t.character}: <strong>${esc(d.character||"—")}</strong></span><span>${t.known}: <strong>${d.count}</strong></span>
+  <span class="anim-packs">${t.packs}: ${d.packs.map(p=>esc(p.id||"—")+" ("+(p.status==="read"?p.count:t.unreadable)+")").join(" · ")}</span></div>
+  ${!d.complete?`<p class="notice anim-notice">${t.partial}</p>`:""}
+  ${bindingOptions("pastime-state-options",d.states)}
+  <p class="muted anim-command">${d.command?.listening?"✓ "+t.ready:t.commands+` <button class="btn" onclick="openWindow('setup')">${t.setup}</button>`}</p>
+  ${d.preview?`<button class="btn" onclick="tryDiagnosticState(0, false, true)" ${busy||!d.command?.listening||d.director?.work?.active?"disabled":""}>${t.stop}</button>`:""}
+  <div class="anim-section-heading"><h3>${t.pastimes}</h3>${diagRefreshing?`<small class="muted" role="status">${b.pending}</small>`:diagFailed?`<small class="muted" role="status">${b.retry}</small>`:""}</div>
+  <div class="anim-guide"><p>${b.hint}</p><details ${animHelpOpen?"open":""} ontoggle="if(this.isConnected)animHelpOpen=this.open"><summary>${b.help}</summary><p>${b.detail}</p><p>${t.hint}</p></details></div>
+  <div class="anim-list">${d.rows.map((r,i)=>r.group==="pastime"?pastime(r,i):"").join("")}</div>
+  <div class="anim-section-heading"><h3>${t.gestures}</h3></div><div class="anim-list">${d.rows.map((r,i)=>r.group==="gesture"?gesture(r,i):"").join("")}</div>
+  <details class="anim-all" ${animStatesOpen?"open":""} ontoggle="if(this.isConnected)animStatesOpen=this.open"><summary>${t.states} (${d.count})</summary><div class="anim-list">${d.states.map((r,i)=>`<div class="anim-row anim-gesture"><div class="anim-info"><div class="anim-meta"><code>${esc(r.state)}</code></div><div class="anim-meta">${esc(r.source.join(", "))}${r.testable?"":" · "+(r.note==="addon-only"?b.addon:t.system)}</div></div>${preview(r,i,true)}</div>`).join("")}</div></details>`}</div>`;
 }
 
 async function feedHer(food) {
@@ -907,17 +952,18 @@ async function cancelPointerGame() {
 function updateCatchCard() {
   const n = st.soul?.now || {}, start = document.getElementById("catch-start"), cancel = document.getElementById("catch-cancel"), status = document.getElementById("catch-status");
   if (!start || !cancel || !status) return;
-  start.disabled = catchBusy || !!n.game;
+  start.disabled = catchBusy || !!n.game || !!n.director?.work?.active;
   for(const id of ["hide-start","pattern-start","pairs-start","catch-board-start"]){
     const el=document.getElementById(id);if(el)el.disabled=start.disabled;
   }
   cancel.hidden = !n.game || catchBusy;
-  status.textContent = gameStatus(n.game, n.gameResult, n.gameProgress);
+  status.textContent = gameStatus(n.game, n.gameResult, n.gameProgress, !!n.director?.work?.active);
   if (n.gameProgress?.cancelling) cancel.disabled = true; else cancel.disabled = false;
 }
-function gameStatus(game, r, progress) {
+function gameStatus(game, r, progress, working=false) {
   if (progress?.cancelling) return T("gameEnding");
   const t=TableGames.copy[lang]||TableGames.copy.en;
+  if(r?.note==="work"||working&&!game)return t.work;
   if(progress?.preparing)return lang==="ru"?"Открывается игровое окно…":"Opening game overlay…";
   if(["pattern","pairs","catch-board"].includes(game))return t[game];
   if(["pattern","pairs","catch-board"].includes(r?.kind))return (t[r.outcome]||"")+(r.coins?T("mCoins")(r.coins):"");

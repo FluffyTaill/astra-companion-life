@@ -1,13 +1,13 @@
 // The same accessible board runs in the plugin page and the desktop widget's game surface.
 const TableGames=(()=>{
  const copy={
- ru:{pattern:"Повтори узор",pairs:"Найди пары","catch-board":"Поймай сердечко · игровое поле",catch:"Поймай сердечко",hide:"Прятки",patternHow:"Запомни последовательность символов, затем повтори её. Четыре раунда — от трёх до шести символов.",pairsHow:"Найди четыре одинаковые пары. У вас девять попыток, времени достаточно.",catchHow:"Одно сердечко появится на поле. Нажми на него за восемь секунд. Запасной вариант, если окно на рабочем столе не открылось.",watch:"Запоминай…",repeat:"Теперь твоя очередь",find:"Открывай карточки",ready:"Сердечко летит…",hit:"Лови!",win:"Отлично, получилось!",miss:"Не получилось. Ещё раунд?",cancelled:"Игра отменена, без штрафов.",stale:"Раунд уже закончился.",busy:"Сейчас идёт другая игра или персонаж занят.",off:"Сначала включи Companion Life.",tired:"Она устала. Дай ей отдохнуть.",early:"Секундочку…",lost:"Связь с плагином потеряна.",again:"Ещё раз",close:"Закрыть",start:"Начать",later:"Позже",offer:"Она предлагает поиграть:",turn:(a,b)=>`Узор ${a}/6 · ${b}/${a}`,tries:(a,b)=>`Пары ${a}/4 · попытки ${b}/9`,symbols:["Звезда","Луна","Цветок","Кристалл"],card:i=>`Карточка ${i}`,heart:"Сердечко",empty:"Пусто",desktop:"Игра на рабочем столе",desktopFail:"Не получилось открыть окно. Попробуй игровое поле."},
- en:{pattern:"Repeat the pattern",pairs:"Find the pairs","catch-board":"Catch the heart · game board",catch:"Catch the heart",hide:"Hide and Seek",patternHow:"Remember the symbols and repeat them. Four rounds, from three to six symbols.",pairsHow:"Find four matching pairs in nine attempts.",catchHow:"Click the heart within eight seconds. A fallback if the desktop window doesn't open.",watch:"Memorize…",repeat:"Your turn",find:"Turn the cards",ready:"The heart is coming…",hit:"Catch it!",win:"Nicely played!",miss:"Not this time. Another round?",cancelled:"Cancelled, no penalty.",stale:"This round has ended.",busy:"Another game is running or the avatar is busy.",off:"Turn on Companion Life first.",tired:"She's tired. Let her rest.",early:"One moment…",lost:"The plugin is not responding.",again:"Play again",close:"Close",start:"Start",later:"Later",offer:"She wants to play:",turn:(a,b)=>`Pattern ${a}/6 · ${b}/${a}`,tries:(a,b)=>`Pairs ${a}/4 · attempts ${b}/9`,symbols:["Star","Moon","Flower","Crystal"],card:i=>`Card ${i}`,heart:"Heart",empty:"Empty",desktop:"Desktop game",desktopFail:"Couldn't open the overlay. Try the game board."}
+ ru:{pattern:"Повтори узор",pairs:"Найди пары","catch-board":"Поймай сердечко · игровое поле",catch:"Поймай сердечко",hide:"Прятки",patternHow:"Запомни последовательность символов, затем повтори её. Четыре раунда — от трёх до шести символов.",pairsHow:"Найди четыре одинаковые пары. У вас девять попыток, времени достаточно.",catchHow:"Одно сердечко появится на поле. Нажми на него за восемь секунд. Запасной вариант, если окно на рабочем столе не открылось.",watch:"Запоминай…",repeat:"Теперь твоя очередь",find:"Открывай карточки",ready:"Сердечко летит…",hit:"Лови!",win:"Отлично, получилось!",miss:"Не получилось. Ещё раунд?",cancelled:"Игра отменена, без штрафов.",work:"Astra начала работу. Игра завершена без штрафа; можно начать после задачи.",stale:"Раунд уже закончился.",busy:"Сейчас идёт другая игра или персонаж занят.",off:"Сначала включи Companion Life.",tired:"Она устала. Дай ей отдохнуть.",early:"Секундочку…",lost:"Связь с плагином потеряна.",again:"Ещё раз",close:"Закрыть",start:"Начать",later:"Позже",offer:"Она предлагает поиграть:",turn:(a,b)=>`Узор ${a}/6 · ${b}/${a}`,tries:(a,b)=>`Пары ${a}/4 · попытки ${b}/9`,symbols:["Звезда","Луна","Цветок","Кристалл"],card:i=>`Карточка ${i}`,heart:"Сердечко",empty:"Пусто",desktop:"Игра на рабочем столе",desktopFail:"Не получилось открыть окно. Попробуй игровое поле."},
+ en:{pattern:"Repeat the pattern",pairs:"Find the pairs","catch-board":"Catch the heart · game board",catch:"Catch the heart",hide:"Hide and Seek",patternHow:"Remember the symbols and repeat them. Four rounds, from three to six symbols.",pairsHow:"Find four matching pairs in nine attempts.",catchHow:"Click the heart within eight seconds. A fallback if the desktop window doesn't open.",watch:"Memorize…",repeat:"Your turn",find:"Turn the cards",ready:"The heart is coming…",hit:"Catch it!",win:"Nicely played!",miss:"Not this time. Another round?",cancelled:"Cancelled, no penalty.",work:"Astra is working. The game paused without a penalty; start again after the task.",stale:"This round has ended.",busy:"Another game is running or the avatar is busy.",off:"Turn on Companion Life first.",tired:"She's tired. Let her rest.",early:"One moment…",lost:"The plugin is not responding.",again:"Play again",close:"Close",start:"Start",later:"Later",offer:"She wants to play:",turn:(a,b)=>`Pattern ${a}/6 · ${b}/${a}`,tries:(a,b)=>`Pairs ${a}/4 · attempts ${b}/9`,symbols:["Star","Moon","Flower","Crystal"],card:i=>`Card ${i}`,heart:"Heart",empty:"Empty",desktop:"Desktop game",desktopFail:"Couldn't open the overlay. Try the game board."}
  };
  const glyph=["✦","☾","✿","◆"], sleep=ms=>new Promise(r=>setTimeout(r,ms));
  function mount(root,{language="ru",kind,call,close}){
   const t=copy[language]||copy.en;
-  let round=null,disposed=false,busy=false, timer=null, tickAt=0, lastRev=-1;
+  let round=null,disposed=false,busy=false, timer=null, tickAt=0, lastRev=-1, workPoll=0, pollingWork=false;
   root.classList.add("tg");
   root.innerHTML=`<header><div><span class="tg-eyebrow">COMPANION LIFE</span><h2></h2></div><button class="btn tg-close" type="button"></button></header><p class="tg-how"></p><div class="tg-board" role="group"></div><div class="tg-footer"><div class="tg-text"><b class="tg-progress"></b><div class="tg-status" role="status" aria-live="polite"></div></div><button class="btn primary tg-restart" type="button"></button></div>`;
   const board=root.querySelector(".tg-board"),status=root.querySelector(".tg-status"),prog=root.querySelector(".tg-progress"),start=root.querySelector(".tg-restart");
@@ -53,7 +53,7 @@ const TableGames=(()=>{
     });
   }
   function end(r){
-    round=null;prog.textContent="";status.textContent=(t[r.outcome]||t[r.note]||t.lost)+(r.coins?` +${r.coins} 🪙`:"");
+    round=null;prog.textContent="";status.textContent=(t[r.note]||t[r.outcome]||t.lost)+(r.coins?` +${r.coins} 🪙`:"");
     start.textContent=t.again;start.hidden=false;paint();
   }
   async function send(action,index){
@@ -72,7 +72,11 @@ const TableGames=(()=>{
   start.onclick=()=>send("start");
   timer=setInterval(()=>{
     if(disposed||!round||busy)return;
-    const d=performance.now()-tickAt;paint();
+    const now=performance.now(),d=now-tickAt;paint();
+    if(!pollingWork&&now-workPoll>1500){
+      pollingWork=true;workPoll=now;
+      call("soulNow",{}).then(n=>{if(!disposed&&round&&n?.director?.work?.active)send("state");}).catch(()=>{}).finally(()=>pollingWork=false);
+    }
     if(d>=round.left||(kind==="pattern"&&round.preview?.length&&d>=round.revealMs)||
        (kind==="pairs"&&round.lockMs>0&&d>=round.lockMs)||(kind==="catch-board"&&round.spot===null&&d>=round.wait))send("state");
   },60);

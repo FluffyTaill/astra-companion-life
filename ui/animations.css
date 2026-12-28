@@ -1,0 +1,60 @@
+/* Keep this layout scoped to the animation settings, using Companion's current theme. */
+.win-animations{width:min(940px,100%);min-width:0;max-width:100%;max-height:100%;min-height:0}
+.win-animations .win-head{flex:0 0 auto}
+.win-animations .win-body{min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;overscroll-behavior:contain;padding-bottom:28px}
+.anim-panel{min-width:0;line-height:1.45}
+.anim-heading,.anim-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.anim-heading h2,.anim-section-heading h3{margin:0}
+.anim-heading{margin-bottom:12px}
+.anim-section-heading{margin:20px 0 8px}
+.anim-section-heading h3{font-size:15px;font-weight:750}
+.anim-section-heading small{text-align:right;overflow-wrap:anywhere}
+.anim-overview{display:flex;gap:6px 14px;align-items:baseline;flex-wrap:wrap;color:var(--muted);font-size:12px;line-height:1.4}
+.anim-overview strong{color:var(--text)}
+.anim-packs{flex-basis:100%;overflow-wrap:anywhere}
+.anim-notice,.anim-command{margin:9px 0;line-height:1.45}
+.anim-guide{border:1px solid var(--line);border-radius:12px;background:var(--field);padding:9px 12px;margin:0 0 9px;color:var(--muted);font-size:12px}
+.anim-guide p{margin:0}
+.anim-guide details{margin-top:4px}
+.anim-guide details p{margin-top:6px}
+.anim-guide summary,.anim-all summary{cursor:pointer;font-weight:600;color:var(--accent-text);outline-offset:3px}
+.anim-list{display:grid;min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.anim-row{display:grid;grid-template-columns:minmax(160px,.83fr) minmax(0,1.9fr);gap:14px;align-items:center;padding:10px 12px;min-width:0;border-bottom:1px solid var(--line);scroll-margin:8px}
+.anim-row:last-child{border-bottom:0}
+.anim-row:nth-child(even){background:var(--raised)}
+.anim-info,.anim-edit{min-width:0}
+.anim-name{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;line-height:1.25}
+.anim-name strong{text-transform:none;font-size:14px;overflow-wrap:anywhere}
+.anim-status{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line2);border-radius:999px;padding:2px 6px;font-size:10.5px;font-weight:650;color:var(--muted);background:var(--field);line-height:1.15;white-space:nowrap}
+.anim-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.anim-status.available{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
+.anim-status.unknown{color:var(--muted);border-style:dashed}
+.anim-meta,.anim-bound{font-size:11.5px;color:var(--muted);overflow-wrap:anywhere;line-height:1.4}
+.anim-meta{margin-top:4px}
+.anim-meta code,.anim-bound code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:11.5px;color:var(--text);overflow-wrap:anywhere}
+.anim-controls{display:grid;grid-template-columns:minmax(105px,1fr) max-content max-content max-content;align-items:stretch;gap:6px;min-width:0}
+.anim-controls .text{width:100%;min-width:0;height:35px;padding:7px 9px;font-size:12px;border-radius:8px}
+.anim-controls .btn,.anim-gesture .btn{height:35px;padding:7px 9px;font-size:12px;line-height:1.2;border-radius:8px;white-space:nowrap;min-width:0}
+.anim-controls .btn:focus-visible,.anim-controls .text:focus-visible,.anim-gesture .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.anim-controls .btn:disabled,.anim-gesture .btn:disabled{opacity:.5;cursor:not-allowed}
+.anim-controls .anim-preview{min-width:0}
+.anim-bound{margin-top:4px}
+.anim-bound.unavailable span{color:var(--muted)}
+.anim-gesture{grid-template-columns:minmax(0,1fr) max-content}
+.anim-all{margin-top:16px}
+.anim-all .anim-list{margin-top:8px}
+@media(max-width:780px){
+ .anim-row:not(.anim-gesture){grid-template-columns:minmax(0,1fr);gap:7px;padding:9px 11px}
+ .anim-row:not(.anim-gesture) .anim-info{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+ .anim-row:not(.anim-gesture) .anim-meta{margin-top:0}
+}
+@media(max-width:520px){
+ .win-animations .win-body{padding:13px 12px 22px}
+ .anim-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .anim-controls .text{grid-column:1/-1}
+ .anim-controls .btn{white-space:normal;padding:7px 4px;min-height:35px;height:auto}
+ .anim-row:not(.anim-gesture) .anim-info{display:grid;gap:4px}
+ .anim-row{border-radius:0;padding:9px}
+ .anim-section-heading{align-items:baseline}
+ .anim-section-heading small{font-size:10px}
+}

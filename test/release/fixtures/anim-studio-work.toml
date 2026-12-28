@@ -1,0 +1,204 @@
+[animpack]
+kind = "vrm"
+name = "Work fixture"
+
+[[clips]]
+name = "idle_clip"
+file = "builtin:nayu-anims/idle.vrma"
+
+[[clips]]
+name = "typing_clip"
+file = "builtin:nayu-anims/typing.vrma"
+
+[states.idle]
+clip = "idle_clip"
+loop = true
+
+[states.dance_work]
+[[states.dance_work.variants]]
+clip = "typing_clip"
+
+[states.greet]
+clip = "idle_clip"
+
+[interactions]
+default = "none"
+
+[interactions.none]
+clip = "as_studio_hub" # anim-studio-owned interaction hub
+[[interactions.none.transitions]]
+on = "petting_start"
+to = "petted"
+
+[interactions.petted]
+clip = "pet_hearts"
+
+[effects.pet_hearts]
+kind = "emit"
+prop = "heart"
+
+[[props]]
+name = "heart"
+file = "builtin:nayu-anims/heart.png"
+
+# ── Anim Studio: faces and icons (written by the plugin, rewritten on every Apply) ──
+[[props]]
+name = "as_studio_hub_prop"
+file = "clips/anim-studio-fx/zzz.png"
+
+[effects.as_studio_hub]
+with = ["as_work_files", "as_work_code"]
+kind = "emit"
+prop = "as_studio_hub_prop"
+
+[[clips]]
+name = "asb_reading"   # Reading papers
+file = "clips/anim-studio/reading.vrma"
+loop = false
+fade = 0.50
+
+[states.as_reading]
+clip = "asb_reading"
+loop = false
+[[states.as_reading.transitions]]
+on = "clip_finished"
+to = "idle"
+
+[states.as_work]
+clip = "typing_clip"
+loop = true
+[[states.as_work.transitions]]
+on = "action_end"
+to = "idle"
+[[states.as_work.transitions]]
+on = "idle_timeout"
+to = "idle"
+
+[states.as_work_files]
+clip = "asb_reading"
+loop = true
+[[states.as_work_files.transitions]]
+on = "action_end"
+to = "idle"
+[[states.as_work_files.transitions]]
+on = "idle_timeout"
+to = "idle"
+
+[states.as_work_code]
+clip = "typing_clip"
+loop = true
+[[states.as_work_code.transitions]]
+on = "action_end"
+to = "idle"
+[[states.as_work_code.transitions]]
+on = "idle_timeout"
+to = "idle"
+
+[[states.idle.transitions]]
+on = "action_start"
+to = "as_work"
+[[states.greet.transitions]]
+on = "action_start"
+to = "as_work"
+
+[[props]]
+name = "as_work_files"
+file = "clips/anim-studio/work_files.glb"
+
+[effects.as_work_files]
+kind = "contacts"
+prop = "as_work_files"
+pet_states = ["as_work_files"]
+fade_in = 0.4
+reach_in = 0.8
+fade_out = 0.6
+stagger = 0.2
+reach_arc = 0.04
+rest = ["key.4", "key.1"]
+[effects.as_work_files.place]
+forward = 0.55
+down = 0.25
+tilt = 50.0
+ref_arm = 0.45
+scale = 1.3
+follow = 0.3
+[effects.as_work_files.press]
+lift = 0.02
+hover = 0.012
+down = 0.12
+up = 0.14
+travel = 0.25
+reach = 0.06
+finger_width = 0.016
+[effects.as_work_files.rhythm]
+rate = [0.8, 1.6]
+burst = [1, 3]
+pause = [0.8, 2.0]
+[effects.as_work_files.glow]
+gain = 4.0
+decay = 0.35
+[effects.as_work_files.look]
+weight = 0.85
+at = [0.0, 0.0, 0.0]
+fade_in = 0.5
+fade_out = 1.0
+[effects.as_work_files.contacts]
+"key.3" = "left_index"
+"key.4" = "left_index"
+"key.7" = "left_index"
+"key.8" = "left_index"
+"key.1" = "right_index"
+"key.2" = "right_index"
+"key.5" = "right_index"
+"key.6" = "right_index"
+"key.9" = "right_index"
+
+[[props]]
+name = "as_work_code"
+file = "clips/anim-studio/work_code.glb"
+
+[effects.as_work_code]
+kind = "contacts"
+prop = "as_work_code"
+pet_states = ["as_work_code"]
+fade_in = 0.4
+reach_in = 0.8
+fade_out = 0.6
+stagger = 0.2
+reach_arc = 0.04
+rest = ["key.3", "key.2"]
+[effects.as_work_code.place]
+forward = 0.55
+down = 0.25
+tilt = 50.0
+ref_arm = 0.45
+scale = 1.3
+follow = 0.3
+[effects.as_work_code.press]
+lift = 0.02
+hover = 0.012
+down = 0.12
+up = 0.14
+travel = 0.25
+reach = 0.06
+finger_width = 0.016
+[effects.as_work_code.rhythm]
+rate = [0.8, 1.6]
+burst = [1, 3]
+pause = [0.8, 2.0]
+[effects.as_work_code.glow]
+gain = 4.0
+decay = 0.35
+[effects.as_work_code.look]
+weight = 0.85
+at = [0.0, 0.0, 0.0]
+fade_in = 0.5
+fade_out = 1.0
+[effects.as_work_code.contacts]
+"key.3" = "left_index"
+"key.5" = "left_index"
+"key.1" = "right_index"
+"key.2" = "right_index"
+"key.4" = "right_index"
+
+# ── end of Anim Studio ──

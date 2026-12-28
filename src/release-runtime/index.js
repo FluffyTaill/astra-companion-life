@@ -44768,6 +44768,37 @@ function posingNow() {
   }
 }
 var WORK_STATE = "as_work";
+var STUDIO_WORK_FILE = import_node_path3.join(process.env.APPDATA || "", "astra", "anim_studio_work.json");
+var ASTRA_WORK_NAME = /^as_work(?:_(?:browser|files|app|music|video|code))?$/;
+var WORK_EVENT_TTL = 20*60*1000;
+// This short-lived, read-only handshake is optional: native engine observations work
+// even without Anim Studio. It is never a source of an executable animation command.
+function studioWorkMarker(now=Date.now(),character=activeCharacter()){
+  if(!character)return null;
+  try{
+    if(import_node_fs3.statSync(STUDIO_WORK_FILE).size>4096)return null;
+    const m=JSON.parse(import_node_fs3.readFileSync(STUDIO_WORK_FILE,"utf8"));
+    if(m?.version!==1||m.active!==true||m.character!==character||!["requested","confirmed"].includes(m.phase)||typeof m.state!=="string"||!ASTRA_WORK_NAME.test(m.state)||
+      !Number.isFinite(m.expiresAt)||m.expiresAt<=now||m.expiresAt>now+47000)return null;
+    return {state:m.state,phase:m.phase,expiresAt:m.expiresAt};
+  }catch{return null;}
+}
+var workObservation={character:"",log:"",size:0,active:false,at:0,state:"",stateAt:0};
+function astraWorkStatus(st=avatarState(),now=Date.now()){
+  // Actual engine state always wins over an optional, short-lived request marker.
+  if(ASTRA_WORK_NAME.test(st?.state||""))return {active:true,phase:"confirmed",state:st.state,source:"engine"};
+  if(st?.actionActive&&st.actionAt>0&&now-st.actionAt<WORK_EVENT_TTL)return {active:true,phase:"requested",state:"",source:"engine"};
+  const marker=studioWorkMarker(now);
+  if(marker)return {active:true,phase:marker.phase,state:"",requested:marker.state,source:"anim-studio"};
+  return {active:false,phase:"",state:"",source:""};
+}
+function astraWorkActive(st=avatarState(),now=Date.now()){return astraWorkStatus(st,now).active;}
+function workLabel(work,lang){
+  const labels=lang==="ru"?{base:"Astra работает",browser:"браузер",files:"файлы",app:"приложения",music:"музыка",video:"видео",code:"код"}:lang==="ja"?{base:"Astra 作業中",browser:"ブラウザ",files:"ファイル",app:"アプリ",music:"音楽",video:"動画",code:"コード"}:{base:"Astra is working",browser:"browser",files:"files",app:"apps",music:"music",video:"video",code:"code"};
+  const kind=work.state?.replace(/^as_work_?/,"");
+  return labels.base+(labels[kind]?" · "+labels[kind]:"");
+}
+
 var pick = (a) => a[Math.floor(Math.random() * a.length)];
 var minutes = (lo, hi) => (lo + Math.random() * (hi - lo)) * 6e4;
 var clamp4 = (x) => Math.max(0, Math.min(100, x));
@@ -44915,30 +44946,48 @@ function latestLog() {
   return files[0];
 }
 function avatarState() {
-  const out = { state: "idle", at: 0, music: 0 };
+  const character=activeCharacter(),out = { state: "idle", at: 0, music: 0, actionActive:false,actionAt:0 };
+  if(workObservation.character!==character)workObservation={character,log:"",size:0,active:false,at:0,state:"",stateAt:0};
   try {
     const log = latestLog();
+    const stat=import_node_fs3.statSync(log),size=stat.size;
+    if(workObservation.log!==log||size<workObservation.size)workObservation={character,log,size:0,active:false,at:0,state:"",stateAt:0};
     const fd = import_node_fs3.openSync(log, "r");
-    const size = import_node_fs3.fstatSync(fd).size;
-    const n = Math.min(size, 256 * 1024);
+    let n = Math.min(size, 256 * 1024);
     const b = Buffer.alloc(n);
-    import_node_fs3.readSync(fd, b, 0, n, size - n);
-    import_node_fs3.closeSync(fd);
-    for (const line of b.toString("utf8").split(/\r?\n/)) {
+    try{n=import_node_fs3.readSync(fd, b, 0, n, size - n);}finally{import_node_fs3.closeSync(fd);}
+    workObservation.size=size;
+    const text=b.subarray(0,n).toString("utf8");
+    for (const line of text.split(/\r?\n/)) {
       const timestamp=/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2}))/.exec(line)?.[1];
       const at = Date.parse(timestamp || line.slice(0, 27)) || 0;
-      if (/\[manifest\] loaded/.test(line))
+      const eventAt=at||stat.mtimeMs;
+      if (/\[manifest\] loaded/.test(line)){
         Object.assign(out, { state: "greet", at, music: 0 });
+        if(eventAt>=workObservation.at)Object.assign(workObservation,{active:false,at:eventAt});
+        if(eventAt>=workObservation.stateAt)Object.assign(workObservation,{state:"greet",stateAt:eventAt});
+      }
+      // The interaction log may announce the task before the body transitions. Only
+      // exact native event names are retained; tool arguments/private content are not used.
+      const action=/\[(?:anim|interaction)\] action_(start|end)\s*:/.exec(line);
+      if(action&&eventAt>=workObservation.at)Object.assign(workObservation,{active:action[1]==="start",at:eventAt});
       const m = /\[anim\] (\w+) : \S+ -> (\S+)/.exec(line);
-      if (!m)
-        continue;
+      if (!m)continue;
       Object.assign(out, { state: m[2], at });
-      if (/^music_(slow|mid|fast)$/.test(m[1]))
-        out.music = at;
-      if (m[1] === "music_stop")
-        out.music = 0;
+      if(eventAt>=workObservation.stateAt)Object.assign(workObservation,{state:m[2],stateAt:eventAt});
+      if (/^music_(slow|mid|fast)$/.test(m[1]))out.music = at;
+      if (m[1] === "music_stop")out.music = 0;
     }
+    // A large, busy log can lose the last transition from its tail. Preserve only
+    // the previously observed work state, and never let a stale observation claim ownership.
+    if(!out.at && ASTRA_WORK_NAME.test(workObservation.state) && Date.now()-workObservation.stateAt<WORK_EVENT_TTL)
+      Object.assign(out,{state:workObservation.state,at:workObservation.stateAt});
+    Object.assign(out,{actionActive:workObservation.active,actionAt:workObservation.at});
   } catch {
+    // A daemon can rotate its log between listing and opening. Keep a bounded
+    // recent work observation through a transient read failure, not forever.
+    if(ASTRA_WORK_NAME.test(workObservation.state)&&Date.now()-workObservation.stateAt<WORK_EVENT_TTL)Object.assign(out,{state:workObservation.state,at:workObservation.stateAt});
+    Object.assign(out,{actionActive:workObservation.active,actionAt:workObservation.at});
   }
   return out;
 }
@@ -45637,24 +45686,37 @@ function pastimeState(p, have, bindings = animationBindings()) {
   const custom = Object.hasOwn(bindings, p.id) ? bindings[p.id] : "";
   return typeof custom === "string" && have.has(custom) && !SYSTEM.test(custom) ? custom : stateFor(p, have);
 }
+// Pasted identifiers are data, never commands. Validate against fresh files of the active
+// character. Anim Studio's "In character pack" writes a directly callable state to its
+// base pack; its addon-only states are not reliably callable by Astra's animation command.
+function bindingState(p, pack = inspectAnimationPacks()) {
+  if (!pack.character || p?.character !== pack.character)
+    return {ok:false,note:"stale"};
+  if(typeof p.state!=="string")return {ok:false,note:"format"};
+  const state=p.state.trim();
+  if(!state)return {ok:true,state:""};
+  if(!/^[\w-]{1,120}$/.test(state))return {ok:false,note:"format"};
+  if(SYSTEM.test(state))return {ok:false,note:"system"};
+  if(!pack.states.has(state))return {ok:false,note:pack.complete?"unknown":"unreadable"};
+  if(!pack.baseStates.has(state))return {ok:false,note:"addon-only"};
+  return {ok:true,state};
+}
 function bindPastime(p) {
-  const { character, states } = inspectAnimationPacks();
-  if (!character || p?.character !== character)
-    return { ok: false, note: "stale" };
-  if (!PASTIMES.some((a) => a.id === p.id))
+  if (!PASTIMES.some((a) => a.id === p?.id))
     return { ok: false, note: "unknown" };
-  if (typeof p.state !== "string" || p.state && (!states.has(p.state) || SYSTEM.test(p.state)))
-    return { ok: false, note: "unknown" };
+  const pack=inspectAnimationPacks(),result=bindingState(p,pack);
+  if(!result.ok)return result;
+  const {character}=pack;
   const s2 = loadDb().soul, key = Buffer.from(character, "utf8").toString("base64url");
   const bindings = { ...animationBindings(s2, character) };
-  if (p.state)
-    bindings[p.id] = p.state;
+  if (result.state)
+    bindings[p.id] = result.state;
   else
     delete bindings[p.id];
   s2.pastimeBindings = { ...s2.pastimeBindings, [key]: bindings };
   saveSettings(s2);
   soul.next = 0;
-  return { ok: true };
+  return { ok: true, state:result.state };
 }
 function pickPastime(mood, c, have, cool, now, rnd = Math.random, pers = PERSONALITIES.cheerful) {
   const hour = c.hour;
@@ -45692,7 +45754,7 @@ function pickPastime(mood, c, have, cool, now, rnd = Math.random, pers = PERSONA
 function inspectAnimationPacks(character = activeCharacter()) {
   const config2 = characterPack(character);
   const ids = [config2?.base, ...Array.isArray(config2?.addons) ? config2.addons : []];
-  const states = /* @__PURE__ */ new Set(), sources = /* @__PURE__ */ new Map(), packs = [];
+  const states = /* @__PURE__ */ new Set(), baseStates = /* @__PURE__ */ new Set(), sources = /* @__PURE__ */ new Map(), packs = [];
   for (const id of new Set(ids)) {
     const title = typeof id === "string" ? id : "";
     const file = findAnimPack(id), t = file ? readPackToml(file) : null;
@@ -45705,12 +45767,13 @@ function inspectAnimationPacks(character = activeCharacter()) {
       if (!/^[\w-]+$/.test(state) || !t.states[state] || typeof t.states[state] !== "object" || Array.isArray(t.states[state]))
         continue;
       states.add(state);
+      if (id===config2?.base)baseStates.add(state);
       sources.set(state, [...sources.get(state) || [], title]);
       count++;
     }
     packs.push({ id: title, status: "read", count });
   }
-  return { character, states, sources, packs, complete: !!config2 && packs.length > 0 && packs.every((p) => p.status === "read") };
+  return { character, states, baseStates, sources, packs, complete: !!config2 && packs.length > 0 && packs.every((p) => p.status === "read") };
 }
 function packStates() {
   const character = activeCharacter(), now = Date.now();
@@ -45733,7 +45796,7 @@ var DIAGNOSTIC_GESTURES = [
 var animationPreview = null;
 var animationTesting = false;
 function animationDiagnostic(ctx) {
-  const { character, states, sources, packs, complete } = inspectAnimationPacks();
+  const pack=inspectAnimationPacks(),{ character, states, baseStates, sources, packs, complete } = pack;
   if (animationPreview && animationPreview.character !== character)
     animationPreview = null;
   const bindings = animationBindings(loadDb().soul, character);
@@ -45746,10 +45809,11 @@ function animationDiagnostic(ctx) {
       names,
       state,
       bound,
-      bindingMissing: !!bound && state !== bound,
+      bindingMissing: !!bound && (state !== bound || !baseStates.has(bound)),
+      bindingNote:bound?bindingState({character,state:bound},pack).note||"":"",
       source: sources.get(state) || [],
       status: state ? "found" : complete ? "missing" : "unknown",
-      testable: !!state && !SYSTEM.test(state)
+      testable: !!state && !SYSTEM.test(state) && baseStates.has(state)
     };
   };
   return {
@@ -45762,18 +45826,19 @@ function animationDiagnostic(ctx) {
       ...PASTIMES.map((p) => row(p.id, p.names, "pastime")),
       ...DIAGNOSTIC_GESTURES.map(([id, text, key]) => row(id, gestureFor(text, key || "") || [], "gesture"))
     ],
-    states: [...states].sort((a, b) => Number((sources.get(b) || []).includes("anim-studio")) - Number((sources.get(a) || []).includes("anim-studio")) || a.localeCompare(b)).map((state) => ({ state, source: sources.get(state) || [], testable: !SYSTEM.test(state) })),
+    states: [...states].sort((a,b)=>Number(baseStates.has(b))-Number(baseStates.has(a))||Number((sources.get(b)||[]).some(p=>p==="anim-studio"||p.startsWith("anim-studio-")))-Number((sources.get(a)||[]).some(p=>p==="anim-studio"||p.startsWith("anim-studio-")))||a.localeCompare(b)).map(state=>({state,source:sources.get(state)||[],testable:!SYSTEM.test(state)&&baseStates.has(state),note:SYSTEM.test(state)?"system":!baseStates.has(state)?"addon-only":""})),
     command: commandsStatus(ctx).anim_play,
     preview: animationPreview?.character === character ? animationPreview.state : ""
   };
 }
 function previewBlocked() {
-  return behaviorDirector.requesting || desktopHunt || activeTableGame() || soul.game || soul.scene || soul.chain || soul.watching || soul.holding || dozing.on || !standing() || import_node_fs3.existsSync(WORK_FLAG) && activity.idleSec < 30;
+  return astraWorkActive() || behaviorDirector.requesting || desktopHunt || activeTableGame() || soul.game || soul.scene || soul.chain || soul.watching || soul.holding || dozing.on || !standing() || import_node_fs3.existsSync(WORK_FLAG) && activity.idleSec < 30;
 }
 async function testAnimation(p, ctx, stop = false) {
-  const { character, states } = inspectAnimationPacks();
+  const { character, states, baseStates } = inspectAnimationPacks();
   if (!character || p?.character !== character)
     return { ok: false, note: "stale" };
+  if(astraWorkActive())return {ok:false,note:"work"};
   if (!commandsStatus(ctx).anim_play.listening)
     return { ok: false, note: "commands" };
   if (reactionPlaying || animationTesting || previewBlocked())
@@ -45783,6 +45848,7 @@ async function testAnimation(p, ctx, stop = false) {
   const state = stop ? "idle" : p?.state;
   if (!stop && (typeof state !== "string" || !states.has(state) || SYSTEM.test(state)))
     return { ok: false, note: "unknown" };
+  if(!stop&&!baseStates.has(state))return {ok:false,note:"addon-only"};
   const prior = animationPreview;
   const current = { character, state, at: Date.now(), confirmedAt:0 };
   const observed=avatarState(); if (observed.state==="idle" && observed.at>0) behaviorDirector.idleObserved=true;
@@ -45850,7 +45916,7 @@ function directorListening(ctx,trigger) {
   return !!commandsStatus(ctx)[trigger]?.listening;
 }
 function directorProtected(st = avatarState(), now = Date.now()) {
-  return !standing(st,now) || /^(drag|depart|move|air|seat|sit|as_work|as_walk|greet)/.test(st.state || "");
+  return astraWorkActive(st,now) || !standing(st,now) || /^(drag|depart|move|air|seat|sit|as_work|as_walk|greet)/.test(st.state || "");
 }
 function directorGame(now = Date.now()) { return !!(desktopHunt || soul.game || finishingGame || activeHideRound(now) || activeTableGame(now)); }
 function directorBlock(s2,ctx,{movement=false,source="",wake=false}={}) {
@@ -45858,6 +45924,7 @@ function directorBlock(s2,ctx,{movement=false,source="",wake=false}={}) {
   if (!directorCurrent(ctx)) return "character";
   if (!s2.on) return "off";
   if (posingNow() || behaviorDirector.restarted) return "protected";
+  if (astraWorkActive()) return "astra-work";
   if (directorGame(now) && source !== "game") return "game";
   if (animationTesting || animationPreview || reactionPlaying || reactionPlayback) return "preview";
   if (movement && (behaviorDirector.requesting || directorProtected())) return behaviorDirector.requesting ? "pending" : "protected";
@@ -45885,6 +45952,16 @@ function directorExpireLease(lease, now, reason) {
 async function directorMaintain(ctx, now = Date.now()) {
   const character = directorSync(), lease = behaviorDirector.motion;
   const preview=animationPreview, view=avatarState();
+  if(astraWorkActive(view,now)){
+    // Work takes ownership without any idle cue. Forget only Companion's own leases.
+    animationPreview=null;
+    reactionPlayback=null;
+    if(lease)directorExpireLease(lease,now,"astra-work");
+    soul.scene=null;soul.chain=null;soul.holding=null;
+    if(dozing.on){dozing.on=false;soul.sleepFrom=0;}
+    directorNote("astra-work");
+    return;
+  }
   if (view.state==="idle"&&view.at) behaviorDirector.idleObserved=true;
   if (preview && !animationTesting) {
     if (preview.character!==character) animationPreview=null;
@@ -45959,7 +46036,7 @@ async function directorMotion(ctx,state,{source="activity",duration=12000,wake=f
   finally { behaviorDirector.requesting=false; }
 }
 function directorVoiceReady(ctx,s2,source="") {
-  if (!directorCurrent(ctx) || !s2.on || posingNow() || behaviorDirector.restarted || directorGame() && source !== "game" || animationTesting || animationPreview || reactionPlaying) return false;
+  if (!directorCurrent(ctx) || !s2.on || posingNow() || behaviorDirector.restarted || astraWorkActive() || directorGame() && source !== "game" || animationTesting || animationPreview || reactionPlaying) return false;
   if (behaviorDirector.speechRequest || Date.now()<behaviorDirector.voiceUntil) return false;
   if (directorAuto(ctx) && directorBlock(s2,ctx,{source})) return false;
   return true;
@@ -45982,9 +46059,9 @@ async function directorVoice(ctx,trigger,text,source="") {
 function directorView(s2=loadDb().soul) {
   directorSync();
   const now=Date.now(), lease=behaviorDirector.motion, observed=avatarState();
-  const blocked=directorBlock(s2,directorContext({}),{movement:true});
-  return { mode: s2.directorMode === "quiet" ? "quiet" : "adaptive", status: blocked || (lease ? directorOwns(lease,observed) ? "playing" : "pending" : s2.directorMode === "quiet" ? "quiet" : behaviorDirector.reason),
-    state: lease && directorOwns(lease,observed) ? lease.state : "", detail: behaviorDirector.detail,
+  const work=astraWorkStatus(observed,now),blocked=directorBlock(s2,directorContext({}),{movement:true});
+  return { work, mode: s2.directorMode === "quiet" ? "quiet" : "adaptive", status: blocked || (lease ? directorOwns(lease,observed) ? "playing" : "pending" : s2.directorMode === "quiet" ? "quiet" : behaviorDirector.reason),
+    state: work.active?work.state:lease && directorOwns(lease,observed) ? lease.state : "", detail: behaviorDirector.detail,
     speaking: behaviorDirector.speechRequest || behaviorDirector.voiceUntil > now, automatic: !!lease?.automatic };
 }
 function diaryToday(day = dayKey()) {
@@ -46110,7 +46187,7 @@ function widgetState() {
     level: level.name,
     days: n.together,
     bars: { full: pc(100 - n.hunger), energy: pc(n.energy), health: pc(n.health), joy: pc(n.joy), social: pc(n.social), busy: pc(100 - n.boredom), bond: pc(n.bond) },
-    doing: directorGame() ? lang === "ru" ? "\u{1F3AE} \u0418\u0433\u0440\u0430\u0435\u0442" : "\u{1F3AE} Playing" : n.animation?.state && n.animation.state !== "idle" ? n.animation.state : "",
+    doing: n.director?.work?.active ? workLabel(n.director.work,lang) : directorGame() ? lang === "ru" ? "\u{1F3AE} \u0418\u0433\u0440\u0430\u0435\u0442" : "\u{1F3AE} Playing" : n.animation?.state && n.animation.state !== "idle" ? n.animation.state : "",
     routine: alive(soul) && featOn(s2, "routine") ? `${r.icon} ${r[lang]}` : "",
     words: soul.words && now - soul.words.at < 30 * 6e4 ? soul.words.text : "",
     gameInvitation:gameInvitation(now),
@@ -46210,6 +46287,7 @@ async function startGame(ctx, db, kind, have, now) {
     return { ok: false, note: "busy" };
   if (tooTired())
     return { ok: false, note: "tired" };
+  if(astraWorkActive())return {ok:false,note:"work"};
   const rules = GAMES_PLAY[kind];
   const boundHeart = animationBindings()["heart"];
   const use = typeof boundHeart === "string" && have.has(boundHeart) && !SYSTEM.test(boundHeart) ? boundHeart : stateFor({ names: rules.names }, have);
@@ -46256,7 +46334,7 @@ async function cancelGame(ctx, g = soul.game, resetPose = true) {
   clearTimeout(gameFinishTimer);
   soul.game = null;
   soul.gameResult = { kind: g.kind, outcome: "cancelled", coins: 0 };
-  if (resetPose && g.character === activeCharacter() && standing()) {
+  if (resetPose && g.character === activeCharacter() && standing() && !astraWorkActive()) {
     finishingGame = true;
     Object.assign(soul, { doing: "idle", doingAt: Date.now() });
     try {
@@ -46272,7 +46350,7 @@ async function gameTick(ctx, db, have, now, samples = activity.pointer) {
   const g = soul.game;
   if (!g?.from)
     return;
-  if (g.character !== activeCharacter() || !db.soul.on || tooTired() || dozing.on || !standing(void 0, now)) {
+  if (g.character !== activeCharacter() || !db.soul.on || tooTired() || dozing.on || astraWorkActive(void 0,now) || !standing(void 0, now)) {
     await cancelGame(ctx, g);
     return;
   }
@@ -46320,7 +46398,7 @@ async function gameTick(ctx, db, have, now, samples = activity.pointer) {
   saveSoul();
   const happy = won && stateFor({ names: ["as_lively_yay", "laugh", "clap", "excited", "yay"] }, have);
   try {
-    if (g.character === activeCharacter() && standing()) {
+    if (g.character === activeCharacter() && standing() && !astraWorkActive()) {
       Object.assign(soul, { doing: happy || "idle", doingAt: Date.now() });
       await ctx.fireTrigger("anim_play", { state: happy || "idle" }).catch(() => {
       });
@@ -46388,6 +46466,7 @@ function hideStart(now = Date.now(), random = Math.random) {
     loadSoul();
   if (!alive(soul))
     return { ok: false, note: "unavailable" };
+  if(astraWorkActive())return {ok:false,note:"work"};
   if (desktopHunt || soul.game || finishingGame || activeHideRound(now) || activeTableGame(now))
     return { ok: false, note: "busy" };
   const spots = [0, 1, 2, 3];
@@ -46416,6 +46495,10 @@ function hideMove(p, now = Date.now()) {
   if (round.character !== activeCharacter()) {
     soul.hideRound = null;
     return { ok: false, note: "characterChanged" };
+  }
+  if(astraWorkActive()){
+    soul.hideRound=null;
+    return {ok:false,note:"work"};
   }
   if (!loadDb().soul.on || !alive(soul)) {
     soul.hideRound = null;
@@ -46460,11 +46543,11 @@ var TABLE_LINES={
 var chooseGame = (rnd=Math.random) => ["pattern","pairs","catch","hide"][Math.min(3,Math.floor(rnd()*4))];
 function gameInvitation(now=Date.now()){
   const w=soul.wish,s2=loadDb().soul;
-  if(!s2.on||!s2.play||!featOn(s2,"wishes")||w?.kind!=="play"||w.until<=now||!Object.hasOwn(TABLE_NAMES.en,w.game))return null;
+  if(!s2.on||!s2.play||astraWorkActive(void 0,now)||!featOn(s2,"wishes")||w?.kind!=="play"||w.until<=now||!Object.hasOwn(TABLE_NAMES.en,w.game))return null;
   const l=langOf(s2);return {kind:w.game,name:(TABLE_NAMES[l]||TABLE_NAMES.en)[w.game],until:w.until};
 }
 function canInviteGame(s2,now=Date.now()){
-  return s2.on&&s2.play&&s2.directorMode!=="quiet"&&!s2.vacation&&!quietNow(s2)&&!(s2.dndUntil>now)&&!focused(s2)&&!soul.work&&!soul.sulk&&!tooTired()&&!dozing.on&&!soul.scene&&!soul.chain&&!soul.watching&&!soul.holding&&!directorGame(now)&&!GAMES.has(activity.proc)&&activity.idleSec<300&&!(activity.mic&&s2.calls);
+  return s2.on&&s2.play&&!astraWorkActive(void 0,now)&&s2.directorMode!=="quiet"&&!s2.vacation&&!quietNow(s2)&&!(s2.dndUntil>now)&&!focused(s2)&&!soul.work&&!soul.sulk&&!tooTired()&&!dozing.on&&!soul.scene&&!soul.chain&&!soul.watching&&!soul.holding&&!directorGame(now)&&!GAMES.has(activity.proc)&&activity.idleSec<300&&!(activity.mic&&s2.calls);
 }
 async function sayGameInvitation(ctx,db){
   const w=soul.wish,l=langOf(db.soul);
@@ -46480,12 +46563,12 @@ function activeTableGame(now=Date.now()){
   if(soul.tableRound&&(soul.tableRound.character!==activeCharacter()||now>=soul.tableRound.until+2000)){soul.tableRound=null;}
   return !!soul.tableRound;
 }
-function cancelTableRound(){
+function cancelTableRound(note=""){
   const r=soul.tableRound;
   if(!r)return {ok:false,note:"stale"};
   soul.tableRound=null;
-  soul.gameResult={kind:r.kind,outcome:"cancelled",coins:0};
-  return {ok:true,outcome:"cancelled"};
+  soul.gameResult={kind:r.kind,id:r.id,character:r.character,outcome:"cancelled",coins:0,...note?{note}:{}};
+  return {ok:true,outcome:"cancelled",...note?{note}:{}};
 }
 async function tableGame(ctx,p,now=Date.now(),rnd=Math.random){
   const db=loadDb();
@@ -46493,6 +46576,7 @@ async function tableGame(ctx,p,now=Date.now(),rnd=Math.random){
   if(!soul.at)loadSoul();
   if(p.action==="start"){
     if(!db.soul.on)return {ok:false,note:"off"};
+    if(astraWorkActive(void 0,now))return {ok:false,note:"work"};
     if(!CL_GAMES.KINDS.includes(p.kind))return {ok:false,note:"unknown"};
     if(tooTired())return {ok:false,note:"tired"};
     if(behaviorDirector.requesting||directorGame(now)||reactionPlaying||animationTesting||animationPreview||soul.scene||soul.chain||soul.watching||soul.holding||dozing.on||posingNow())return {ok:false,note:"busy"};
@@ -46501,7 +46585,13 @@ async function tableGame(ctx,p,now=Date.now(),rnd=Math.random){
     return CL_GAMES.view(r,now);
   }
   const r=soul.tableRound;
-  if(!r||r.id!==p.id||r.character!==activeCharacter())return {ok:false,note:"stale"};
+  if(!r){
+    const ended=soul.gameResult;
+    if(ended?.note==="work"&&ended.id===p.id&&ended.character===activeCharacter())return {ok:true,outcome:"cancelled",note:"work"};
+    return {ok:false,note:"stale"};
+  }
+  if(r.id!==p.id||r.character!==activeCharacter())return {ok:false,note:"stale"};
+  if(astraWorkActive(void 0,now))return cancelTableRound("work");
   if(!db.soul.on||tooTired()||posingNow()||p.action==="cancel"){
     return cancelTableRound();
   }
@@ -46587,6 +46677,7 @@ function desktopHideStart(ctx, launch = import_node_child_process4.spawn, kind =
     loadSoul();
   if (!alive(soul) || kind === "catch" && tooTired())
     return { ok: false, note: "tired" };
+  if(astraWorkActive())return {ok:false,note:"work"};
   if (animationPreview && animationPreview.character !== activeCharacter())
     animationPreview = null;
   if (behaviorDirector.requesting || desktopHunt || soul.game || finishingGame || activeHideRound() || activeTableGame() || reactionPlaying || animationTesting || animationPreview || soul.scene || soul.chain || soul.watching || soul.holding || dozing.on || (kind==="hide" ? !standing() : posingNow()))
@@ -46624,7 +46715,8 @@ function desktopHideStart(ctx, launch = import_node_child_process4.spawn, kind =
     };
     timeout(25e3, "desktop");
     session.monitor = setInterval(() => {
-      if (!loadDb().soul.on || session.character !== activeCharacter() || !alive(soul) || posingNow())
+      if(astraWorkActive())stopDesktopHunt(session,"cancelled","work");
+      else if (!loadDb().soul.on || session.character !== activeCharacter() || !alive(soul) || posingNow())
         stopDesktopHunt(session);
     }, 350);
     session.monitor.unref?.();
@@ -46641,7 +46733,8 @@ function desktopHideStart(ctx, launch = import_node_child_process4.spawn, kind =
       for (const line of lines) {
         if (desktopHunt !== session)
           break;
-        if (!loadDb().soul.on || session.character !== activeCharacter() || !alive(soul))
+        if(astraWorkActive())stopDesktopHunt(session,"cancelled","work");
+        else if (!loadDb().soul.on || session.character !== activeCharacter() || !alive(soul))
           stopDesktopHunt(session);
         if (session.cancelRequested) {
           if (["win", "miss", "cancel"].includes(line))
@@ -47669,16 +47762,14 @@ function reactionEdit(rule, prior, edit) {
   rule.animations = [...prior?.animations || []];
   if (!edit)
     return { ok: true };
-  const { character, states } = inspectAnimationPacks();
-  if (!character || edit.character !== character)
-    return { ok: false, note: "stale" };
-  if (typeof edit.state !== "string" || edit.state && (!states.has(edit.state) || SYSTEM.test(edit.state)))
-    return { ok: false, note: "unknown" };
+  const pack=inspectAnimationPacks(),result=bindingState(edit,pack);
+  if(!result.ok)return result;
+  const {character}=pack;
   rule.animations = rule.animations.filter((a) => a.character !== character);
-  if (edit.state) {
+  if (result.state) {
     if (rule.animations.length >= 100)
       return { ok: false, note: "limit" };
-    rule.animations.push({ character, state: edit.state });
+    rule.animations.push({ character, state: result.state });
   }
   return { ok: true };
 }
@@ -47720,9 +47811,9 @@ async function playRuleAnimation(ctx, db, character, state) {
     return "none";
   if (!character || character !== activeCharacter())
     return "stale";
-  const have = inspectAnimationPacks(character).states;
-  if (!have.has(state) || SYSTEM.test(state))
-    return "unknown";
+  const validated=bindingState({character,state},inspectAnimationPacks(character));
+  if(!validated.ok)return validated.note;
+  if(astraWorkActive())return "work";
   if (!commandsStatus(ctx).anim_play.listening)
     return "commands";
   if (!loadDb().soul.on || !alive(soul) || reactionBlocked())
@@ -47754,6 +47845,7 @@ async function testReaction(p, ctx) {
   const applied = reactionEdit(r, prior, p.animation);
   if (!applied.ok)
     return applied;
+  if(astraWorkActive())return {ok:false,note:"work"};
   if (!s2.on || !alive(soul) || reactionBlocked())
     return { ok: false, note: "busy" };
   if (!s2.talk || s2.calls && activity.mic || s2.dndUntil > Date.now() || activity.idleSec > 300 && !soul.watching || !r.quiet && (quietNow(s2) || GAMES.has(activity.proc)))
@@ -48463,6 +48555,7 @@ async function restartAvatar() {
   )); } finally { behaviorDirector.restarted=false; behaviorDirector.motion=null; soul.packStates=null; }
 }
 async function lifePackTick(s2, now, hour) {
+  if(astraWorkActive(void 0,now))return;
   if (now - lifePack.checkedAt < 6e4 && !lifePack.pending)
     return;
   lifePack.checkedAt = now;
@@ -48674,7 +48767,7 @@ function wordFor(s2, key, vars = {}) {
   const mood = moodOf(soul);
   return styleText(lineFor(s2, key, vars), s2.persona, mood);
 }
-var PLUGIN_VERSION = "1.8.4";
+var PLUGIN_VERSION = "1.8.5";
 var BACKUP_DIR = import_node_path3.join(DOCS, "backups");
 var freshInstall = !import_node_fs3.existsSync(SETTINGS_FILE) && !import_node_fs3.existsSync(SOUL_FILE);
 function listBackups() {
@@ -48796,7 +48889,7 @@ async function soulTick(rawCtx) {
   try {
     directorSync();
     switchSoul();
-    if (!desktopHunt && !activeTableGame() && !soul.game && !posingNow() && loadDb().soul.on) await wakeTick(directorContext(rawCtx));
+    if (!astraWorkActive() && !desktopHunt && !activeTableGame() && !soul.game && !posingNow() && loadDb().soul.on) await wakeTick(directorContext(rawCtx));
     return await soulTickBody(directorContext(rawCtx));
   } finally { behaviorDirector.tick=false; }
 }
@@ -48805,6 +48898,11 @@ async function soulTickBody(ctx) {
     return;
   const db = loadDb();
   const s2 = db.soul;
+  const nativeWork=astraWorkActive();
+  if(nativeWork&&desktopHunt)stopDesktopHunt(desktopHunt,"cancelled","work");
+  if(nativeWork&&soul.tableRound)cancelTableRound("work");
+  if(nativeWork&&soul.game)await cancelGame(ctx,soul.game,false);
+  if(nativeWork&&soul.hideRound)soul.hideRound=null;
   if (desktopHunt && (!s2.on || desktopHunt.character !== activeCharacter() || !alive(soul)))
     stopDesktopHunt();
   await finishReaction(ctx);
@@ -48939,6 +49037,9 @@ async function soulTickBody(ctx) {
     soul.saved = now;
     saveSoul();
   }
+  // Needs, work statistics and saved progress are updated above. Everything below here
+  // can initiate optional speech, motion, a task, or a pack restart, so defer during native work.
+  if(astraWorkActive(void 0,now))return;
   const have = packStates();
   const free = directorCanMove(ctx,s2) && !dozing.on;
   const play = (state,opts) => directorMotion(ctx,state,opts);
@@ -49837,6 +49938,7 @@ async function miniGame(ctx, kind, move, { aloud = true } = {}) {
   switchSoul();
   if (!soul.at)
     loadSoul();
+  if(astraWorkActive())return {ok:false,note:"work"};
   if (!alive(soul) || desktopHunt || soul.game || finishingGame || activeHideRound() || activeTableGame())
     return { ok: false, note: "busy" };
   let r = null, line = "", won = false, coins = 0;
@@ -51125,7 +51227,7 @@ var app = plugin({
   healthCheck: () => ({ healthy: true, status: "ok" })
 });
 var internals = {
-  directorContext, directorMotion, directorVoice, directorMaintain, directorView, behaviorDirector,
+  directorContext, directorMotion, directorVoice, directorMaintain, directorView, behaviorDirector, astraWorkStatus, astraWorkActive, studioWorkMarker, avatarState,
   workshopView,
   workshopAction,
   workshopAutoStep,

@@ -50,7 +50,7 @@ function needsPanel() {
   const v = { full: 100 - (N.hunger ?? st.hunger ?? 0), energy: N.energy, health: N.health ?? st.health, joy: N.joy, social: N.social, busy: 100 - (N.boredom ?? 0), bond: N.bond };
   const bar = (k) => `<div class="nd ${k !== "bond" && (v[k] ?? 100) < 25 ? "low" : ""}" style="--h:${ICON_HUE[`n_${k}`]}"><span class="nd-name">${iconSvg(`n_${k}`)}${T("bars")[k]}</span><b>${Math.round(v[k] ?? 0)}</b><i><u style="width:${Math.max(0, Math.min(100, v[k] ?? 0))}%"></u></i></div>`;
   const named = (st.pastimes || []).find((p) => p.state && p.state === N.animation?.state), chips = [];
-  if (st.wish && !dead) chips.push(`${T("wants")}: ${T("wishes")[st.wish] || esc(st.wish)}`);
+  if (st.wish && !dead && !(st.wish==="play"&&N.director?.work?.active)) chips.push(`${T("wants")}: ${T("wishes")[st.wish] || esc(st.wish)}`);
   if (j.ill) chips.push(`${j.ill.icon} ${esc(j.ill.name)}. ${esc(j.ill.hint)}`);
   if (N.quiet) chips.push(`🤫 ${N.mic ? T("micNow") : T("quietNow")}`);
   if (Z().song) chips.push(`🎵 ${T("playing")}: ${esc([Z().song.artist, Z().song.title].filter(Boolean).join(" – "))}`);
@@ -138,7 +138,7 @@ function tiles() {
 let win = "";
 function windowHtml() {
   if (!win) return "";
-  return `<div class="win-bg" onmousedown="event.target === this && closeWindow()"><div class="win" role="dialog" aria-modal="true" aria-label="${esc(T("tiles")[win])}" tabindex="-1">
+  return `<div class="win-bg" onmousedown="event.target === this && closeWindow()"><div class="win ${win==="moves"?"win-animations":""}" role="dialog" aria-modal="true" aria-label="${esc(T("tiles")[win])}" tabindex="-1">
     <div class="win-head" style="--h:${ICON_HUE[win] ?? 225}"><span class="win-title"><span class="badge sm">${iconSvg(win, sectionOf(win).icon)}</span>${T("tiles")[win]}</span><button class="btn" onclick="closeWindow()" aria-label="${T("wClose")}">✕</button></div>
     <div class="win-body" id="winBody">${sectionOf(win).body()}${featFoot(sectionOf(win).feats)}</div></div></div>`;
 }

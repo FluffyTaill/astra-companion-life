@@ -26,7 +26,7 @@
     if(!r.ok){msg.textContent=t[r.note]||(kind==="catch"?t.desktopFail:t.lost);return;}
     const cancel=document.createElement("button");cancel.className="btn";cancel.textContent=t.close;cancel.onclick=async()=>{await call("cancelGame");cancel.disabled=true;};row.append(cancel);
     let q=false;
-    poll=setInterval(async()=>{if(q)return;q=true;try{const n=await call("soulNow");if(!n.game){clearInterval(poll);poll=null;msg.textContent=(n.gameResult?.note==="desktop"?t.desktopFail:t[n.gameResult?.outcome]||"")+(n.gameResult?.coins?" +"+n.gameResult.coins+" 🪙":"");cancel.remove();busy=false;}else{msg.textContent=t.desktop+(n.gameProgress?.found!==undefined?` ${n.gameProgress.found}/${n.gameProgress.needed}`:"");}}catch{clearInterval(poll);poll=null;cancel.remove();busy=false;msg.textContent=t.lost;}finally{q=false;}},500);
+    poll=setInterval(async()=>{if(q)return;q=true;try{const n=await call("soulNow");if(!n.game){clearInterval(poll);poll=null;msg.textContent=(n.gameResult?.note==="desktop"?t.desktopFail:t[n.gameResult?.note]||t[n.gameResult?.outcome]||"")+(n.gameResult?.coins?" +"+n.gameResult.coins+" 🪙":"");cancel.remove();busy=false;}else{msg.textContent=t.desktop+(n.gameProgress?.found!==undefined?` ${n.gameProgress.found}/${n.gameProgress.needed}`:"");}}catch{clearInterval(poll);poll=null;cancel.remove();busy=false;msg.textContent=t.lost;}finally{q=false;}},500);
     return;
    }catch{msg.textContent=t.lost;}finally{if(!poll)busy=false;}
   }
